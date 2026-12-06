@@ -530,7 +530,7 @@ extension `Timeline Tests` {
 
         @Test
         func `Instants never go back, and a zero weight makes two coincide`() {
-            [UInt64(1), 2, 3, 99].forEach { seed in
+            for seed in [UInt64(1), 2, 3, 99] {
                 let instants = Timeline.instants(40, from: -1, to: 5, weights: Self.draws(seed: seed))
                 #expect(zip(instants, instants.dropFirst()).allSatisfy { $0 <= $1 })
             }
@@ -676,10 +676,10 @@ extension `Timeline Tests` {
                 let (low, high) = (Swift.max(index - 1, keys.startIndex), Swift.min(index + 1, keys.endIndex - 1))
                 return (keys[high].1 - keys[low].1) / (keys[high].0 - keys[low].0).approximation(as: Double.self)
             }
-            keys.indices.dropLast().forEach { index in
+            for index in keys.indices.dropLast() {
                 let (from, to) = (keys[index], keys[index + 1])
                 let span = (to.0 - from.0).approximation(as: Double.self)
-                (1..<16).forEach { step in
+                for step in (1..<16) {
                     let t = Double(step) / 16
                     let (t2, t3) = (t * t, t * t * t)
                     let hermite =
@@ -770,7 +770,7 @@ extension `Timeline Tests` {
             let blink = `Timeline Tests`.ratio(1, 2)
             let wave = Timeline.Track<Bool, Double>.steps([(0, true), (blink, false)])
             let loop = try Timeline.Loop(period: 2 * blink)
-            (0...80).forEach { eighth in
+            for eighth in (0...80) {
                 let lit = wave.value(at: `Timeline Tests`.ratio(eighth, 8), looping: loop) { from, _, _ in from }
                 #expect(lit == (eighth / 4).isMultiple(of: 2))
             }

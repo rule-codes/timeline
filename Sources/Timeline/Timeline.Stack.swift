@@ -40,7 +40,7 @@ extension Timeline.Stack {
         var layers: [Timeline.Layer<Content>] = []
         layers.reserveCapacity(parts.count)
         var time = start
-        parts.forEach { part in
+        for part in parts {
             layers.append(Timeline.Layer(part.content, over: time..<(time + part.duration)))
             time += part.duration - overlap
         }
@@ -57,7 +57,7 @@ extension Timeline.Stack {
         var layers: [Timeline.Layer<Content>] = []
         layers.reserveCapacity(contents.count)
         var time = start
-        contents.forEach { content in
+        for content in contents {
             layers.append(Timeline.Layer(content, over: time..<(time + duration)))
             time += interval
         }

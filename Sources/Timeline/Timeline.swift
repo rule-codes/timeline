@@ -30,7 +30,7 @@ extension Timeline {
         var result = [start]
         result.reserveCapacity(count)
         var reached = Rational.zero
-        gaps.forEach { gap in
+        for gap in gaps {
             reached += gap
             result.append(start + reached * unit)
         }

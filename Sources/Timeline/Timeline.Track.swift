@@ -191,7 +191,7 @@ extension Timeline.Track {
         var result: [Keyframe] = []
         result.reserveCapacity(keyframes.count)
         var leaving: Easing<Scalar> = .linear
-        keyframes.forEach { keyframe in
+        for keyframe in keyframes {
             result.append(Keyframe(at: start + (end - keyframe.time), keyframe.value, easing: leaving))
             leaving = keyframe.easing.reversed
         }
@@ -207,7 +207,7 @@ extension Timeline.Track {
     public func staggered(count: Cardinal, every interval: Rational) -> [Self] {
         var result: [Self] = []
         var offset = Rational.zero
-        (0..<Int(bitPattern: count)).forEach { _ in
+        for _ in (0..<Int(bitPattern: count)) {
             result.append(shifted(by: offset))
             offset += interval
         }
