@@ -47,7 +47,6 @@ extension `Timeline Tests` {
         Bezier(start: Point(x: 0, y: 0), control1: Point(x: x1, y: y1), control2: Point(x: x2, y: y2), end: Point(x: 1, y: 1))
     }
 
-    /// 0 at 1 s, 10 at 2 s, 40 at 4 s, all linear.
     fileprivate static func ramp() throws(Values.Error) -> Values {
         try Values([Keyframe(at: 1, 0), Keyframe(at: 2, 10), Keyframe(at: 4, 40)])
     }
@@ -159,7 +158,6 @@ extension `Timeline Tests` {
 }
 
 extension `Timeline Tests` {
-    /// A count a `@Sendable` easing can add to.
     fileprivate struct Counter: Sendable {
         struct Calls {
             var count = 0
@@ -493,10 +491,8 @@ extension `Timeline Tests` {
             }
             #expect(abs(slope(1) - 2.0 / 3) < 1e-4)
             #expect(abs(slope(3) - 8.0 / 3) < 1e-4)
-            // On the first segment, slope 2 leaving 0 and 2/3 entering 1: Hermite at one half.
             let half = 0.5 * 0 + 0.125 * 2 + 0.5 * 2 - 0.125 * (2.0 / 3)
             #expect(abs(track.smooth(at: `Timeline Tests`.ratio(1, 2)) - half) < 1e-15)
-            // At the last key the slope is that to its one neighbour: 8 from 3 to 4.
             #expect(abs(slope(4 - 2 * step) - 8) < 1e-4)
             let line = `Timeline Tests`.Values(ordered: [(0, 0), (1, 1), (2, 2)])
             #expect((0...20).allSatisfy { abs(line.smooth(at: `Timeline Tests`.ratio($0, 10)) - Double($0) / 10) < 1e-15 })
@@ -507,7 +503,6 @@ extension `Timeline Tests` {
 extension `Timeline Tests` {
     @Suite
     struct Instants {
-        /// An endless deterministic source of weights in 0..<1, the way a caller's random source would give them.
         fileprivate static func draws(seed: UInt64) -> some Swift.Sequence<Rational> {
             var state = seed
             return AnyIterator<Rational> {
@@ -644,7 +639,6 @@ extension `Timeline Tests` {
 }
 
 extension `Timeline Tests` {
-    /// Two numbers mixed one by one, the least value that is not a scalar.
     fileprivate struct Pair: Equatable {
         var x: Double
         var y: Double

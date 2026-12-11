@@ -28,7 +28,6 @@ extension Timeline.Loop {
         return phase <= period ? phase : span - phase
     }
 
-    /// The whole number of `divisor`s in a time that is not negative.
     private static func floor(_ time: Rational, over divisor: Rational) -> Rational {
         let ratio = time.numerator * divisor.denominator
         let whole = divisor.numerator * time.denominator

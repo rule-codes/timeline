@@ -1,13 +1,6 @@
 public enum Timeline {}
 
 extension Timeline {
-    /// The instants of `count` events from `start` to `end`, the gaps between neighbours in proportion to
-    /// weights drawn in order from a sequence: the first event at `start`, the last at `end`, exactly.
-    ///
-    /// The first `count − 1` weights are drawn and the rest of the sequence is left alone, so it may be
-    /// endless, such as a random source. Only the weights' proportions matter. Equal weights give equal gaps.
-    /// One event is at `start`, and no events is no instants. A sequence that runs short, a negative weight,
-    /// or weights that are all zero trap.
     public static func instants(
         _ count: Cardinal,
         from start: Rational,

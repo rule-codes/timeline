@@ -21,6 +21,5 @@ extension Timeline.Stack.Moment {
 }
 
 extension Timeline.Stack.Moment {
-    /// How long the content lives.
     public var duration: Rational { lifetime.upperBound - lifetime.lowerBound }
 }
