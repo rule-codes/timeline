@@ -1,5 +1,6 @@
 import Foundation
 import Lock
+import Standard_Library_Extensions
 import Testing
 import Timeline
 
@@ -10,10 +11,6 @@ extension `Timeline Tests` {
     fileprivate typealias Keyframe = Timeline.Track<Double, Double>.Keyframe
 
     fileprivate struct Failure: Swift::Error, Equatable {}
-
-    fileprivate static func mix(_ from: Double, _ to: Double, _ progress: Double) -> Double {
-        from + (to - from) * progress
-    }
 
     fileprivate static func ratio(_ numerator: Int, _ denominator: Int) -> Rational {
         do throws(Rational.Error) {
@@ -44,8 +41,8 @@ extension `Timeline Tests` {
             #expect(track.start == 1 && track.end == 4 && track.duration == 3)
             let constant = `Timeline Tests`.Values(constant: 7)
             #expect(constant.start == 0 && constant.duration == 0)
-            #expect(constant.value(at: -5, interpolating: `Timeline Tests`.mix) == 7)
-            #expect(constant.value(at: 5, interpolating: `Timeline Tests`.mix) == 7)
+            #expect(constant.value(at: -5, interpolating: { $0.interpolated(to: $1, at: $2) }) == 7)
+            #expect(constant.value(at: 5, interpolating: { $0.interpolated(to: $1, at: $2) }) == 7)
         }
 
         @Test
@@ -76,13 +73,13 @@ extension `Timeline Tests` {
         @Test
         func `Between keyframes a linear track interpolates at the exact fraction of the segment`() throws {
             let track = try `Timeline Tests`.ramp()
-            #expect(track.value(at: `Timeline Tests`.ratio(3, 2), interpolating: `Timeline Tests`.mix) == 5)
-            #expect(track.value(at: 3, interpolating: `Timeline Tests`.mix) == 25)
-            #expect(track.value(at: `Timeline Tests`.ratio(7, 2), interpolating: `Timeline Tests`.mix) == 32.5)
+            #expect(track.value(at: `Timeline Tests`.ratio(3, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 5)
+            #expect(track.value(at: 3, interpolating: { $0.interpolated(to: $1, at: $2) }) == 25)
+            #expect(track.value(at: `Timeline Tests`.ratio(7, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 32.5)
             let thirds = try `Timeline Tests`.Values([
                 Keyframe(at: `Timeline Tests`.ratio(1, 3), 0), Keyframe(at: `Timeline Tests`.ratio(2, 3), 30),
             ])
-            #expect(thirds.value(at: `Timeline Tests`.ratio(1, 2), interpolating: `Timeline Tests`.mix) == 15)
+            #expect(thirds.value(at: `Timeline Tests`.ratio(1, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 15)
             var seen: [Double] = []
             _ = thirds.value(
                 at: `Timeline Tests`.ratio(5, 12),
@@ -100,10 +97,10 @@ extension `Timeline Tests` {
             let track = try `Timeline Tests`.Values([
                 Keyframe(at: 0, 0, easing: .hold), Keyframe(at: 1, 10, easing: overshoot), Keyframe(at: 2, 20),
             ])
-            #expect(track.value(at: `Timeline Tests`.ratio(999, 1000), interpolating: `Timeline Tests`.mix) == 0)
-            #expect(track.value(at: 1, interpolating: `Timeline Tests`.mix) == 10)
-            #expect(track.value(at: `Timeline Tests`.ratio(7, 4), interpolating: `Timeline Tests`.mix) == 25)
-            #expect(track.value(at: 2, interpolating: `Timeline Tests`.mix) == 20)
+            #expect(track.value(at: `Timeline Tests`.ratio(999, 1000), interpolating: { $0.interpolated(to: $1, at: $2) }) == 0)
+            #expect(track.value(at: 1, interpolating: { $0.interpolated(to: $1, at: $2) }) == 10)
+            #expect(track.value(at: `Timeline Tests`.ratio(7, 4), interpolating: { $0.interpolated(to: $1, at: $2) }) == 25)
+            #expect(track.value(at: 2, interpolating: { $0.interpolated(to: $1, at: $2) }) == 20)
         }
 
         @Test
@@ -115,12 +112,12 @@ extension `Timeline Tests` {
                 Keyframe(at: 3, -50),
             ])
             let frames = (0..<120).map { `Timeline Tests`.ratio(1001 * (2 * $0 + 1), 60000) }
-            let forward = frames.map { track.value(at: $0, interpolating: `Timeline Tests`.mix) }
-            let backward = frames.reversed().map { track.value(at: $0, interpolating: `Timeline Tests`.mix) }
+            let forward = frames.map { track.value(at: $0, interpolating: { $0.interpolated(to: $1, at: $2) }) }
+            let backward = frames.reversed().map { track.value(at: $0, interpolating: { $0.interpolated(to: $1, at: $2) }) }
             #expect(forward == backward.reversed())
-            let strided = stride(from: 0, to: 120, by: 7).map { track.value(at: frames[$0], interpolating: `Timeline Tests`.mix) }
+            let strided = stride(from: 0, to: 120, by: 7).map { track.value(at: frames[$0], interpolating: { $0.interpolated(to: $1, at: $2) }) }
             #expect(strided == stride(from: 0, to: 120, by: 7).map { forward[$0] })
-            #expect(forward[30] == `Timeline Tests`.mix(0, 100, 1 - spring.displacement(at: 1001.0 * 61 / 60000)))
+            #expect(forward[30] == Double(0).interpolated(to: 100, at: 1 - spring.displacement(at: 1001.0 * 61 / 60000)))
         }
 
         @Test
@@ -159,11 +156,11 @@ extension `Timeline Tests` {
             let track = try `Timeline Tests`.ramp()
             let later = track.shifted(by: `Timeline Tests`.ratio(1, 2))
             #expect(later.keyframes.map(\.time) == [`Timeline Tests`.ratio(3, 2), `Timeline Tests`.ratio(5, 2), `Timeline Tests`.ratio(9, 2)])
-            #expect(later.value(at: `Timeline Tests`.ratio(7, 2), interpolating: `Timeline Tests`.mix) == 25)
+            #expect(later.value(at: `Timeline Tests`.ratio(7, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 25)
             #expect(track.shifted(by: -1).start == 0)
             let slow = try track.stretched(by: 2)
             #expect(slow.keyframes.map(\.time) == [1, 3, 7])
-            #expect(slow.value(at: 5, interpolating: `Timeline Tests`.mix) == 25)
+            #expect(slow.value(at: 5, interpolating: { $0.interpolated(to: $1, at: $2) }) == 25)
             #expect(try track.stretched(by: `Timeline Tests`.ratio(1, 3)).end == 2)
             #expect(throws: `Timeline Tests`.Values.Error.factor) { try track.stretched(by: 0) }
             #expect(throws: `Timeline Tests`.Values.Error.factor) { try track.stretched(by: -1) }
@@ -178,10 +175,10 @@ extension `Timeline Tests` {
             #expect(reversed.keyframes.map(\.value) == [40, 10, 0])
             #expect(reversed.keyframes.map(\.time) == [1, 3, 4])
             for time in (0...60).map({ 1 + `Timeline Tests`.ratio($0, 20) }) {
-                let mirrored = track.value(at: 5 - time, interpolating: `Timeline Tests`.mix)
-                #expect(abs(reversed.value(at: time, interpolating: `Timeline Tests`.mix) - mirrored) < 1e-12)
-                let twice = reversed.reversed.value(at: time, interpolating: `Timeline Tests`.mix)
-                #expect(abs(twice - track.value(at: time, interpolating: `Timeline Tests`.mix)) < 1e-12)
+                let mirrored = track.value(at: 5 - time, interpolating: { $0.interpolated(to: $1, at: $2) })
+                #expect(abs(reversed.value(at: time, interpolating: { $0.interpolated(to: $1, at: $2) }) - mirrored) < 1e-12)
+                let twice = reversed.reversed.value(at: time, interpolating: { $0.interpolated(to: $1, at: $2) })
+                #expect(abs(twice - track.value(at: time, interpolating: { $0.interpolated(to: $1, at: $2) })) < 1e-12)
             }
         }
 
@@ -191,11 +188,11 @@ extension `Timeline Tests` {
             let second = try `Timeline Tests`.Values([Keyframe(at: 100, 50), Keyframe(at: 102, 70)])
             let joined = try first.appending(second, after: `Timeline Tests`.ratio(1, 2))
             #expect(joined.keyframes.map(\.time) == [0, 1, `Timeline Tests`.ratio(3, 2), `Timeline Tests`.ratio(7, 2)])
-            #expect(joined.value(at: `Timeline Tests`.ratio(5, 4), interpolating: `Timeline Tests`.mix) == 10)
-            #expect(joined.value(at: `Timeline Tests`.ratio(3, 2), interpolating: `Timeline Tests`.mix) == 50)
-            #expect(joined.value(at: `Timeline Tests`.ratio(5, 2), interpolating: `Timeline Tests`.mix) == 60)
+            #expect(joined.value(at: `Timeline Tests`.ratio(5, 4), interpolating: { $0.interpolated(to: $1, at: $2) }) == 10)
+            #expect(joined.value(at: `Timeline Tests`.ratio(3, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 50)
+            #expect(joined.value(at: `Timeline Tests`.ratio(5, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 60)
             let glide = try `Timeline Tests`.ramp().appending(second, after: 1)
-            #expect(glide.value(at: `Timeline Tests`.ratio(9, 2), interpolating: `Timeline Tests`.mix) == 45)
+            #expect(glide.value(at: `Timeline Tests`.ratio(9, 2), interpolating: { $0.interpolated(to: $1, at: $2) }) == 45)
             #expect(throws: `Timeline Tests`.Values.Error.order) { try first.appending(second, after: 0) }
             #expect(throws: `Timeline Tests`.Values.Error.order) { try first.appending(second, after: -1) }
         }
@@ -206,7 +203,7 @@ extension `Timeline Tests` {
             let copies = track.staggered(count: 4, every: `Timeline Tests`.ratio(1, 10))
             #expect(copies.map(\.start) == [1, `Timeline Tests`.ratio(11, 10), `Timeline Tests`.ratio(12, 10), `Timeline Tests`.ratio(13, 10)])
             let time = `Timeline Tests`.ratio(3, 2)
-            let values = copies.map { $0.value(at: time, interpolating: `Timeline Tests`.mix) }
+            let values = copies.map { $0.value(at: time, interpolating: { $0.interpolated(to: $1, at: $2) }) }
             #expect(zip(values, [5.0, 4, 3, 2]).allSatisfy { abs($0 - $1) < 1e-12 })
             #expect(track.staggered(count: 0, every: 1).isEmpty)
         }
@@ -272,7 +269,7 @@ extension `Timeline Tests` {
             let loop = try Timeline.Loop(period: 1)
             let swing = try Timeline.Loop(period: 1, alternates: true)
             func value(_ numerator: Int, _ loop: Timeline.Loop) -> Double {
-                track.value(at: `Timeline Tests`.ratio(numerator, 4), looping: loop, interpolating: `Timeline Tests`.mix)
+                track.value(at: `Timeline Tests`.ratio(numerator, 4), looping: loop, interpolating: { $0.interpolated(to: $1, at: $2) })
             }
             #expect([40, 41, 43, 44, 45, 49, 4001].map { value($0, loop) } == [0, 2, 6, 0, 2, 2, 2])
             #expect([40, 41, 43, 44, 45, 47, 48, 49].map { value($0, swing) } == [0, 2, 6, 8, 6, 2, 0, 2])
@@ -414,7 +411,7 @@ extension `Timeline Tests` {
         func `A Scalar track is mixed straight, also when looped`() throws {
             let track = try `Timeline Tests`.ramp()
             let times = (0...50).map { `Timeline Tests`.ratio($0, 10) }
-            #expect(times.allSatisfy { track.value(at: $0) == track.value(at: $0, interpolating: `Timeline Tests`.mix) })
+            #expect(times.allSatisfy { track.value(at: $0) == track.value(at: $0, interpolating: { $0.interpolated(to: $1, at: $2) }) })
             let loop = try Timeline.Loop(period: 1)
             #expect(track.value(at: `Timeline Tests`.ratio(5, 2), looping: loop) == 5)
         }
@@ -624,7 +621,7 @@ extension `Timeline Tests` {
         var y: Double
 
         static func mix(_ from: Self, _ to: Self, _ progress: Double) -> Self {
-            Self(x: `Timeline Tests`.mix(from.x, to.x, progress), y: `Timeline Tests`.mix(from.y, to.y, progress))
+            Self(x: from.x.interpolated(to: to.x, at: progress), y: from.y.interpolated(to: to.y, at: progress))
         }
     }
 

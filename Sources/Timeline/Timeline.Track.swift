@@ -1,3 +1,5 @@
+import Standard_Library_Extensions
+
 extension Timeline {
     public struct Track<Value, Scalar: BinaryFloatingPoint & Sendable> {
         public let keyframes: [Keyframe]
@@ -228,19 +230,15 @@ extension Timeline.Track where Value == Scalar {
     }
 
     public func value(at time: Rational) -> Value {
-        value(at: time, interpolating: Self.mix)
+        value(at: time, interpolating: { $0.interpolated(to: $1, at: $2) })
     }
 
     public func value(at time: Rational, looping loop: Timeline.Loop) -> Value {
-        value(at: time, looping: loop, interpolating: Self.mix)
+        value(at: time, looping: loop, interpolating: { $0.interpolated(to: $1, at: $2) })
     }
 
     public func smooth(at time: Rational) -> Value {
-        smooth(at: time, interpolating: Self.mix)
-    }
-
-    private static func mix(_ from: Value, _ to: Value, _ progress: Scalar) -> Value {
-        from + (to - from) * progress
+        smooth(at: time, interpolating: { $0.interpolated(to: $1, at: $2) })
     }
 }
 
