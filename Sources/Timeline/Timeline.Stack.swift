@@ -16,8 +16,12 @@ extension Timeline.Stack: Sendable where Content: Sendable {}
 
 extension Timeline.Stack {
     public var span: Range<Rational>? {
-        guard let start = layers.map(\.lifetime.lowerBound).min(), let end = layers.map(\.lifetime.upperBound).max() else {
-            return nil
+        guard let first = layers.first else { return nil }
+        var start = first.lifetime.lowerBound
+        var end = first.lifetime.upperBound
+        for layer in layers.dropFirst() {
+            if layer.lifetime.lowerBound < start { start = layer.lifetime.lowerBound }
+            if layer.lifetime.upperBound > end { end = layer.lifetime.upperBound }
         }
         return start..<end
     }
