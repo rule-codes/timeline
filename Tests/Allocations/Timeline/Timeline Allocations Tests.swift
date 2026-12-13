@@ -13,26 +13,26 @@
     import Trigonometry
 
     extension Allocations {
-        nonisolated(unsafe) static let timeline2: Swift.Int = 1
-        nonisolated(unsafe) static let timeline3: Rational = 1
-        nonisolated(unsafe) static let timeline4: Swift.Range<Rational> = Self.timeline3..<Self.timeline3
-        nonisolated(unsafe) static let timeline5: Timeline.Layer<Swift.Int> = Timeline.Layer<Int>(Self.timeline2, over: Self.timeline4)
-        nonisolated(unsafe) static let timeline6: [Rational] = [Self.timeline3]
-        nonisolated(unsafe) static let timeline7: Timeline.Series = Timeline.Series(ordered: Self.timeline6)
-        nonisolated(unsafe) static let timeline8: Timeline.Stack<Swift.Int>.Moment = Timeline.Stack<Int>.Moment(content: Self.timeline2, age: Self.timeline3, lifetime: Self.timeline4)
-        nonisolated(unsafe) static let timeline10: (content: Swift.Int, duration: Rational) = (content: Self.timeline2, duration: Self.timeline3)
-        nonisolated(unsafe) static let timeline11: [(content: Swift.Int, duration: Rational)] = [Self.timeline10]
-        nonisolated(unsafe) static let timeline12: [Swift.Int] = [1, 2, 3]
-        nonisolated(unsafe) static let timeline13: Swift.Double = 1.5
-        nonisolated(unsafe) static let timeline14: (Rational, Swift.Int) = (Self.timeline3, Self.timeline2)
-        nonisolated(unsafe) static let timeline15: [(Rational, Swift.Int)] = [Self.timeline14]
-        nonisolated(unsafe) static let timeline16: Timeline.Track<Swift.Int, Swift.Double> = Timeline.Track<Int, Double>(ordered: Self.timeline15)
-        nonisolated(unsafe) static let timeline17: Cardinal = 1
-        nonisolated(unsafe) static let timeline18: (at: Rational, peak: Swift.Double, lasting: Rational) = (at: Self.timeline3, peak: Self.timeline13, lasting: Self.timeline3)
-        nonisolated(unsafe) static let timeline19: [(at: Rational, peak: Swift.Double, lasting: Rational)] = [Self.timeline18]
-        nonisolated(unsafe) static let timeline20: (Rational, Swift.Double) = (Self.timeline3, Self.timeline13)
-        nonisolated(unsafe) static let timeline21: [(Rational, Swift.Double)] = [Self.timeline20]
-        nonisolated(unsafe) static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = Timeline.Track<Double, Double>(ordered: Self.timeline21)
+        static let timeline2: Swift.Int = 1
+        static let timeline3: Rational = 1
+        static let timeline4: Swift.Range<Rational> = Self.timeline3..<Self.timeline3
+        static let timeline5: Timeline.Layer<Swift.Int> = Timeline.Layer<Int>(Self.timeline2, over: Self.timeline4)
+        static let timeline6: [Rational] = [Self.timeline3]
+        static let timeline7: Timeline.Series = Timeline.Series(ordered: Self.timeline6)
+        static let timeline8: Timeline.Stack<Swift.Int>.Moment = Timeline.Stack<Int>.Moment(content: Self.timeline2, age: Self.timeline3, lifetime: Self.timeline4)
+        static let timeline10: (content: Swift.Int, duration: Rational) = (content: Self.timeline2, duration: Self.timeline3)
+        static let timeline11: [(content: Swift.Int, duration: Rational)] = [Self.timeline10]
+        static let timeline12: [Swift.Int] = [1, 2, 3]
+        static let timeline13: Swift.Double = 1.5
+        static let timeline14: (Rational, Swift.Int) = (Self.timeline3, Self.timeline2)
+        static let timeline15: [(Rational, Swift.Int)] = [Self.timeline14]
+        static let timeline16: Timeline.Track<Swift.Int, Swift.Double> = Timeline.Track<Int, Double>(ordered: Self.timeline15)
+        static let timeline17: Cardinal = 1
+        static let timeline18: (at: Rational, peak: Swift.Double, lasting: Rational) = (at: Self.timeline3, peak: Self.timeline13, lasting: Self.timeline3)
+        static let timeline19: [(at: Rational, peak: Swift.Double, lasting: Rational)] = [Self.timeline18]
+        static let timeline20: (Rational, Swift.Double) = (Self.timeline3, Self.timeline13)
+        static let timeline21: [(Rational, Swift.Double)] = [Self.timeline20]
+        static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = Timeline.Track<Double, Double>(ordered: Self.timeline21)
 
         @Test
         func `Timeline.Layer.age(at:) allocates 8`() {
@@ -56,7 +56,9 @@
 
         @Test
         func `Timeline.Loop.init(period:count:alternates:) allocates 2`() {
-            Self.record("Timeline.Loop.init(period:count:alternates:)", expected: 2) { Benchmark.consume(try? Timeline.Loop(period: Self.timeline3)) }
+            Self.record("Timeline.Loop.init(period:count:alternates:)", expected: 2) {
+                do { Benchmark.consume(try Timeline.Loop(period: Self.timeline3)) } catch {}
+            }
         }
 
         @Test
@@ -76,19 +78,23 @@
 
         @Test
         func `Timeline.Stack.sequence(_:from:overlap:) allocates 34`() {
-            Self.record("Timeline.Stack.sequence(_:from:overlap:)", expected: 34) { Benchmark.consume(try? Timeline.Stack<Int>.sequence(Self.timeline11)) }
+            Self.record("Timeline.Stack.sequence(_:from:overlap:)", expected: 34) {
+                do { Benchmark.consume(try Timeline.Stack<Int>.sequence(Self.timeline11)) } catch {}
+            }
         }
 
         @Test
         func `Timeline.Stack.stagger(_:duration:from:every:) allocates 67`() {
             Self.record("Timeline.Stack.stagger(_:duration:from:every:)", expected: 67) {
-                Benchmark.consume(try? Timeline.Stack<Int>.stagger(Self.timeline12, duration: Self.timeline3, every: Self.timeline3))
+                do { Benchmark.consume(try Timeline.Stack<Int>.stagger(Self.timeline12, duration: Self.timeline3, every: Self.timeline3)) } catch {}
             }
         }
 
         @Test
         func `Timeline.Track.appending(_:after:) allocates 41`() {
-            Self.record("Timeline.Track.appending(_:after:)", expected: 41) { Benchmark.consume(try? Self.timeline16.appending(Self.timeline16, after: Self.timeline3)) }
+            Self.record("Timeline.Track.appending(_:after:)", expected: 41) {
+                do { Benchmark.consume(try Self.timeline16.appending(Self.timeline16, after: Self.timeline3)) } catch {}
+            }
         }
 
         @Test
@@ -108,7 +114,7 @@
 
         @Test
         func `Timeline.Track.map(_:) allocates 2`() {
-            Self.record("Timeline.Track.map(_:)", expected: 2) { Benchmark.consume(((try? Self.timeline16.map({ _ in Self.timeline2 })) as Timeline.Track<Swift.Int, Swift.Double>?)) }
+            Self.record("Timeline.Track.map(_:)", expected: 2) { do { Benchmark.consume(try Self.timeline16.map({ _ in Self.timeline2 })) } catch {} }
         }
 
         @Test
@@ -139,7 +145,7 @@
         @Test
         func `Timeline.Track.smooth(at:interpolating:) allocates 2`() {
             Self.record("Timeline.Track.smooth(at:interpolating:)", expected: 2) {
-                Benchmark.consume(((try? Self.timeline16.smooth(at: Self.timeline3, interpolating: { _, _, _ in Self.timeline2 })) as Swift.Int?))
+                do { Benchmark.consume(try Self.timeline16.smooth(at: Self.timeline3, interpolating: { _, _, _ in Self.timeline2 })) } catch {}
             }
         }
 
@@ -155,7 +161,9 @@
 
         @Test
         func `Timeline.Track.stretched(by:) allocates 23`() {
-            Self.record("Timeline.Track.stretched(by:)", expected: 23) { Benchmark.consume(try? Self.timeline16.stretched(by: Self.timeline3)) }
+            Self.record("Timeline.Track.stretched(by:)", expected: 23) {
+                do { Benchmark.consume(try Self.timeline16.stretched(by: Self.timeline3)) } catch {}
+            }
         }
 
         @Test
@@ -166,7 +174,7 @@
         @Test
         func `Timeline.Track.value(at:interpolating:) allocates 2`() {
             Self.record("Timeline.Track.value(at:interpolating:)", expected: 2) {
-                Benchmark.consume(((try? Self.timeline16.value(at: Self.timeline3, interpolating: { _, _, _ in Self.timeline2 })) as Swift.Int?))
+                do { Benchmark.consume(try Self.timeline16.value(at: Self.timeline3, interpolating: { _, _, _ in Self.timeline2 })) } catch {}
             }
         }
     }
