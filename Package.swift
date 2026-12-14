@@ -6,7 +6,6 @@ let package = Package(
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [.library(name: "Timeline", targets: ["Timeline"])],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/easing", branch: "main"),
         .package(url: "https://github.com/rule-codes/exponential", branch: "main"),
@@ -35,7 +34,6 @@ let package = Package(
         .testTarget(
             name: "Timeline Tests",
             dependencies: [
-                .product(name: "Lock", package: "lock"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .target(name: "Timeline"),
             ]

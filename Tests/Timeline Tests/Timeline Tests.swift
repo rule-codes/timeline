@@ -1,6 +1,6 @@
 import Foundation
-import Lock
 import Standard_Library_Extensions
+import Synchronization
 import Testing
 import Timeline
 
@@ -135,16 +135,12 @@ extension `Timeline Tests` {
 }
 
 extension `Timeline Tests` {
-    fileprivate struct Counter: Sendable {
-        struct Calls {
-            var count = 0
-        }
+    fileprivate final class Counter: Sendable {
+        private let calls = Mutex(0)
 
-        private let calls = Lock(Calls())
+        var value: Int { calls.withLock { $0 } }
 
-        var value: Int { calls.withLock { $0.count } }
-
-        func increment() { calls.withLock { $0.count += 1 } }
+        func increment() { calls.withLock { $0 += 1 } }
     }
 }
 
