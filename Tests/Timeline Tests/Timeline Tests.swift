@@ -136,11 +136,11 @@ extension `Timeline Tests` {
 
 extension `Timeline Tests` {
     fileprivate final class Counter: Sendable {
-        private let calls = Mutex(0)
+        private let calls = Atomic<Int>(0)
 
-        var value: Int { calls.withLock { $0 } }
+        var value: Int { calls.load(ordering: .sequentiallyConsistent) }
 
-        func increment() { calls.withLock { $0 += 1 } }
+        func increment() { calls.add(1, ordering: .sequentiallyConsistent) }
     }
 }
 
