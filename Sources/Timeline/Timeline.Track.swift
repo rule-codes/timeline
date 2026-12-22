@@ -205,7 +205,10 @@ extension Timeline.Track where Value == Scalar {
         precondition(rise > .zero && fall > .zero, "An envelope rises and falls over positive durations")
         let (risen, falling) = (interval.lowerBound + rise, interval.upperBound - fall)
         precondition(risen <= falling, "An envelope has risen before it falls")
-        var keyframes = [Keyframe(at: interval.lowerBound, 0, easing: easing), Keyframe(at: risen, 1, easing: easing)]
+        var keyframes: [Keyframe] = []
+        keyframes.reserveCapacity(4)
+        keyframes.append(Keyframe(at: interval.lowerBound, 0, easing: easing))
+        keyframes.append(Keyframe(at: risen, 1, easing: easing))
         if falling > risen { keyframes.append(Keyframe(at: falling, 1, easing: easing)) }
         keyframes.append(Keyframe(at: interval.upperBound, 0))
         return Self(ordered: keyframes)

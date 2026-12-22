@@ -27,7 +27,8 @@ extension Timeline.Jitter {
 }
 
 extension Timeline.Jitter: Swift.Sequence {
-    public func makeIterator() -> LazyMapSequence<PartialRangeFrom<UInt64>, Rational>.Iterator {
-        (UInt64(1)...).lazy.map(weight(at:)).makeIterator()
+
+    public func makeIterator() -> Iterator {
+        Iterator(jitter: self, index: 1)
     }
 }

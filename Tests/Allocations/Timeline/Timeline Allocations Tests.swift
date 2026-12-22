@@ -35,6 +35,31 @@
         static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = Timeline.Track<Double, Double>(ordered: Self.timeline21)
 
         @Test
+        func `Timeline.Track.envelope builds its keyframes`() {
+            let span: Swift.Range<Rational> = 0..<4
+            // CEILING: The track keeps its keyframes and a closure for each of their segments' easing.
+            Self.record("Timeline.Track.envelope(over:rise:fall:easing:)", expected: 9) {
+                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.envelope(over: span, rise: Self.timeline3, fall: Self.timeline3))
+            }
+        }
+
+        @Test
+        func `Timeline.Track.Tail.spring keeps its easing`() {
+            // CEILING: The tail keeps the easing and its own progress closure.
+            Self.record("Timeline.Track.Tail.spring(toward:frequency:ratio:velocity:)", expected: 2) {
+                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.Tail.spring(toward: Self.timeline13, frequency: Self.timeline13, ratio: Self.timeline13, velocity: Self.timeline13))
+            }
+        }
+
+        @Test
+        func `Timeline.Track.spring keeps its easing and its key`() {
+            // CEILING: The track keeps the array of its one key beside the two closures of its tail.
+            Self.record("Timeline.Track.spring(at:frequency:ratio:velocity:)", expected: 4) {
+                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.spring(at: Self.timeline3, frequency: Self.timeline13, ratio: Self.timeline13, velocity: Self.timeline13))
+            }
+        }
+
+        @Test
         func `Timeline.Layer.age(at:) allocates 8`() {
             Self.record("Timeline.Layer.age(at:)", expected: 8) { Benchmark.consume(Self.timeline5.age(at: Self.timeline3)) }
         }
