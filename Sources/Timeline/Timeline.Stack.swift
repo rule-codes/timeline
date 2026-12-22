@@ -41,6 +41,7 @@ extension Timeline.Stack {
     ) throws(Error) -> Self {
         guard overlap >= .zero else { throw .overlap }
         guard parts.allSatisfy({ $0.duration > overlap }) else { throw .duration }
+        guard parts.dropFirst().dropLast().allSatisfy({ $0.duration >= overlap + overlap }) else { throw .duration }
         var layers: [Timeline.Layer<Content>] = []
         layers.reserveCapacity(parts.count)
         var time = start

@@ -58,9 +58,15 @@ extension Timeline.Track {
         guard time > from.time else { return from.value }
         guard high < keyframes.endIndex else { return try ending(at: time, interpolating: interpolate) }
         let to = keyframes[high]
-        let elapsed = (time - from.time).approximation(as: Scalar.self)
-        let duration = (to.time - from.time).approximation(as: Scalar.self)
-        return try interpolate(from.value, to.value, from.easing.progress(elapsed, duration))
+        var elapsed = (time - from.time).approximation(as: Scalar.self)
+        var duration = (to.time - from.time).approximation(as: Scalar.self)
+        if !duration.isFinite {
+            (elapsed, duration) = (Self.ratio(time - from.time, to.time - from.time).approximation(as: Scalar.self), 1)
+        }
+        let share = from.easing.progress(elapsed, duration)
+        if share == 0 { return from.value }
+        if share == 1 { return to.value }
+        return try interpolate(from.value, to.value, share)
     }
 
     public func value<Failure: Swift::Error>(
