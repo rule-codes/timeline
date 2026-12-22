@@ -7,7 +7,7 @@ extension Timeline {
         to end: Rational,
         weights: some Swift.Sequence<Rational>
     ) -> [Rational] {
-        let count = Int(bitPattern: count)
+        let count = Int(clamping: count)
         guard count > 1 else { return count == 1 ? [start] : [] }
         let gaps = Array(weights.prefix(count - 1))
         precondition(gaps.count == count - 1, "A stagger draws one weight for each gap")

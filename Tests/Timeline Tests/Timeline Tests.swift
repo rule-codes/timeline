@@ -744,4 +744,42 @@ extension `Timeline Tests` {
             #expect(wave.value(at: -1, looping: loop) { from, _, _ in from })
         }
     }
+
+    @Suite
+    struct `Extreme inputs` {
+        @Test
+        func `A sequence never has three layers alive`() {
+            #expect(throws: Timeline.Stack<String>.Error.duration) {
+                try Timeline.Stack.sequence([("a", 3), ("b", `Timeline Tests`.ratio(3, 5)), ("c", 3)], overlap: `Timeline Tests`.ratio(1, 2))
+            }
+        }
+
+        @Test
+        func `A held or completed segment gives its key exactly`() {
+            let far = Timeline.Track<Double, Double>.steps([(0, 1), (1, 1e17)]).reversed
+            #expect(far.value(at: `Timeline Tests`.ratio(1, 2)) == 1)
+            let unset = Timeline.Track<Double, Double>.steps([(0, 1), (1, .nan)])
+            #expect(unset.value(at: `Timeline Tests`.ratio(1, 2)) == 1)
+        }
+
+        @Test
+        func `A loop counts its cycles beyond Int`() throws {
+            let loop = try Timeline.Loop(period: 1, count: Cardinal(UInt.max))
+            let time = Rational(UInt(1) << 63) + `Timeline Tests`.ratio(1, 2)
+            #expect(loop.time(at: time) == `Timeline Tests`.ratio(1, 2))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A count beyond Int stops as any count without its weights does`() async {
+            await #expect(processExitsWith: .failure) {
+                _ = Timeline.instants(Cardinal(UInt.max), from: 0, to: 1, weights: [1])
+            }
+        }
+
+        @Test
+        func `A segment longer than its scalar can count still interpolates`() {
+            let track = Timeline.Track<Float16, Float16>(ordered: [(0, 0), (100_000, 10)])
+            #expect(track.value(at: 50_000) == 5)
+        }
+    }
 }

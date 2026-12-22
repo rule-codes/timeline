@@ -17,10 +17,10 @@ extension Timeline.Loop {
     public func time(at time: Rational) -> Rational {
         guard time > .zero else { return time }
         if let count {
-            let cycles = Rational(Int(clamping: count))
+            let cycles = Rational(UInt(count))
             if time >= cycles * period {
                 guard count > .zero else { return .zero }
-                return alternates && Int(clamping: count).isMultiple(of: 2) ? .zero : period
+                return alternates && UInt(count).isMultiple(of: 2) ? .zero : period
             }
         }
         let span = alternates ? period + period : period
