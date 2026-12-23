@@ -12,3 +12,6 @@ extension Timeline.Jitter.Iterator {
         return jitter.weight(at: index)
     }
 }
+
+extension Timeline.Jitter.Iterator: Swift.Equatable {}
+extension Timeline.Jitter.Iterator: Swift.Hashable {}
