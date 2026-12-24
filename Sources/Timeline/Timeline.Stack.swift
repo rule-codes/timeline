@@ -75,10 +75,9 @@ extension Timeline.Stack {
 }
 
 extension Timeline.Stack {
-    public static func sequence(_ contents: [Content], cuts: [Rational]) throws(Error) -> Self {
-        guard cuts.count == contents.count + 1, zip(cuts, cuts.dropFirst()).allSatisfy({ $0 <= $1 }) else {
-            throw .cuts
-        }
-        return Self(contents.indices.map { index in Timeline.Layer(contents[index], over: cuts[index]..<cuts[index + 1]) })
+    public static func sequence(_ contents: [Content], cuts: Timeline.Series) throws(Error) -> Self {
+        let instants = cuts.instants
+        guard instants.count == contents.count + 1 else { throw .cuts }
+        return Self(contents.indices.map { index in Timeline.Layer(contents[index], over: instants[index]..<instants[index + 1]) })
     }
 }

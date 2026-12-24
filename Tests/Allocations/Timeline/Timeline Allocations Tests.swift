@@ -8,7 +8,6 @@
     import Spring
     import Standard_Library_Extensions
     import Testing
-    import Threefry
     import Timeline
     import Trigonometry
 
@@ -33,6 +32,9 @@
         static let timeline20: (Rational, Swift.Double) = (Self.timeline3, Self.timeline13)
         static let timeline21: [(Rational, Swift.Double)] = [Self.timeline20]
         static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = Timeline.Track<Double, Double>(ordered: Self.timeline21)
+        static let timeline23: Spring<Swift.Double> = {
+            do { return try Spring<Double>(frequency: 1.5, ratio: 1.5) } catch { preconditionFailure("the spring's values are positive") }
+        }()
 
         @Test
         func `Timeline.Track.envelope builds its keyframes`() {
@@ -214,6 +216,22 @@
         func `A weighted stagger keeps the array of its tracks and each track's keyframes`() {
             Self.record("Timeline.Track.staggered(count:over:weights:)", expected: 2) {
                 Benchmark.consume(Self.timeline16.staggered(count: Self.timeline17, over: Self.timeline3, weights: Self.timeline6))
+            }
+        }
+
+        @Test
+        func `Timeline.Track.Tail.spring keeps a given spring's easing`() {
+            // CEILING: The tail keeps the easing and its own progress closure.
+            Self.record("Timeline.Track.Tail.spring(toward:_:velocity:)", expected: 2) {
+                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.Tail.spring(toward: Self.timeline13, Self.timeline23, velocity: Self.timeline13))
+            }
+        }
+
+        @Test
+        func `Timeline.Track.spring keeps a given spring's easing and its key`() {
+            // CEILING: The track keeps the array of its one key beside the two closures of its tail.
+            Self.record("Timeline.Track.spring(at:_:velocity:)", expected: 4) {
+                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.spring(at: Self.timeline3, Self.timeline23, velocity: Self.timeline13))
             }
         }
     }

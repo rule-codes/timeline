@@ -28,8 +28,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Timeline
 
 - `Timeline` (enum)
-- `Timeline.Jitter` (struct)
-- `Timeline.Jitter.Iterator` (struct)
 - `Timeline.Layer` (struct)
 - `Timeline.Loop` (struct)
 - `Timeline.Loop.Error` (enum)

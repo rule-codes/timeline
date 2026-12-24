@@ -13,7 +13,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/rational", branch: "main"),
         .package(url: "https://github.com/rule-codes/spring", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
-        .package(url: "https://github.com/rule-codes/threefry", branch: "main"),
         .package(url: "https://github.com/rule-codes/trigonometry", branch: "main"),
     ],
     targets: [
@@ -27,7 +26,6 @@ let package = Package(
                 .product(name: "Rational", package: "rational"),
                 .product(name: "Spring", package: "spring"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
-                .product(name: "Threefry", package: "threefry"),
                 .product(name: "Trigonometry", package: "trigonometry"),
             ]
         ),
