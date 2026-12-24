@@ -8,7 +8,7 @@ extension Timeline {
 
         public init(_ keyframes: [Keyframe], tail: Tail? = nil) throws(Error) {
             guard !keyframes.isEmpty else { throw .empty }
-            guard zip(keyframes, keyframes.dropFirst()).allSatisfy({ $0.time < $1.time }) else { throw .order }
+            guard keyframes.indices.dropFirst().allSatisfy({ keyframes[$0 - 1].time < keyframes[$0].time }) else { throw .order }
             self.keyframes = keyframes
             self.tail = tail
         }
@@ -20,7 +20,7 @@ extension Timeline.Track: Sendable where Value: Sendable {}
 extension Timeline.Track {
     public init(ordered keyframes: [Keyframe], tail: Tail? = nil) {
         precondition(!keyframes.isEmpty, "A track has at least one keyframe")
-        precondition(zip(keyframes, keyframes.dropFirst()).allSatisfy { $0.time < $1.time }, "A track's instants strictly increase")
+        precondition(keyframes.indices.dropFirst().allSatisfy { keyframes[$0 - 1].time < keyframes[$0].time }, "A track's instants strictly increase")
         self.keyframes = keyframes
         self.tail = tail
     }
@@ -154,7 +154,13 @@ extension Timeline.Track {
     }
 
     public func shifted(by offset: Rational) -> Self {
-        Self(ordered: keyframes.map { Keyframe(at: $0.time + offset, $0.value, easing: $0.easing) }, tail: tail)
+        var result: [Keyframe] = []
+        result.reserveCapacity(keyframes.count)
+        for index in keyframes.indices {
+            let keyframe = keyframes[index]
+            result.append(Keyframe(at: keyframe.time + offset, keyframe.value, easing: keyframe.easing))
+        }
+        return Self(ordered: result, tail: tail)
     }
 
     public func stretched(by factor: Rational) throws(Error) -> Self {
@@ -192,7 +198,7 @@ extension Timeline.Track {
     }
 
     public func staggered(count: Cardinal, over span: Rational, weights: some Swift.Sequence<Rational>) -> [Self] {
-        Timeline.instants(count, from: .zero, to: span, weights: weights).map(shifted(by:))
+        Timeline.instants(count, from: .zero, to: span, weights: weights) { shifted(by: $0) }
     }
 }
 

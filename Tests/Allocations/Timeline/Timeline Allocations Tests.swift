@@ -202,5 +202,19 @@
                 do { Benchmark.consume(try Self.timeline16.value(at: Self.timeline3, interpolating: { _, _, _ in Self.timeline2 })) } catch {}
             }
         }
+
+        @Test
+        func `A series keeps its instants in one array`() {
+            Self.record("Timeline.Series.init(_:from:to:weights:)", expected: 1) {
+                Benchmark.consume(Timeline.Series(Self.timeline17, from: Self.timeline3, to: Self.timeline3, weights: Self.timeline6))
+            }
+        }
+
+        @Test
+        func `A weighted stagger keeps the array of its tracks and each track's keyframes`() {
+            Self.record("Timeline.Track.staggered(count:over:weights:)", expected: 2) {
+                Benchmark.consume(Self.timeline16.staggered(count: Self.timeline17, over: Self.timeline3, weights: Self.timeline6))
+            }
+        }
     }
 #endif
