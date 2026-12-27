@@ -12,12 +12,16 @@
     import Trigonometry
 
     extension Allocations {
+        private static func made<Value, Failure: Swift.Error>(_ make: () throws(Failure) -> Value) -> Value {
+            do throws(Failure) { return try make() } catch { preconditionFailure("the counted values are in order") }
+        }
+
         static let timeline2: Swift.Int = 1
         static let timeline3: Rational = 1
         static let timeline4: Swift.Range<Rational> = Self.timeline3..<Self.timeline3
         static let timeline5: Timeline.Layer<Swift.Int> = Timeline.Layer<Int>(Self.timeline2, over: Self.timeline4)
         static let timeline6: [Rational] = [Self.timeline3]
-        static let timeline7: Timeline.Series = Timeline.Series(ordered: Self.timeline6)
+        static let timeline7: Timeline.Series = made { try Timeline.Series(ordered: Self.timeline6) }
         static let timeline8: Timeline.Stack<Swift.Int>.Moment = Timeline.Stack<Int>.Moment(content: Self.timeline2, age: Self.timeline3, lifetime: Self.timeline4)
         static let timeline10: (content: Swift.Int, duration: Rational) = (content: Self.timeline2, duration: Self.timeline3)
         static let timeline11: [(content: Swift.Int, duration: Rational)] = [Self.timeline10]
@@ -25,13 +29,13 @@
         static let timeline13: Swift.Double = 1.5
         static let timeline14: (Rational, Swift.Int) = (Self.timeline3, Self.timeline2)
         static let timeline15: [(Rational, Swift.Int)] = [Self.timeline14]
-        static let timeline16: Timeline.Track<Swift.Int, Swift.Double> = Timeline.Track<Int, Double>(ordered: Self.timeline15)
+        static let timeline16: Timeline.Track<Swift.Int, Swift.Double> = made { try Timeline.Track<Int, Double>(ordered: Self.timeline15) }
         static let timeline17: Cardinal = 1
         static let timeline18: (at: Rational, peak: Swift.Double, lasting: Rational) = (at: Self.timeline3, peak: Self.timeline13, lasting: Self.timeline3)
         static let timeline19: [(at: Rational, peak: Swift.Double, lasting: Rational)] = [Self.timeline18]
         static let timeline20: (Rational, Swift.Double) = (Self.timeline3, Self.timeline13)
         static let timeline21: [(Rational, Swift.Double)] = [Self.timeline20]
-        static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = Timeline.Track<Double, Double>(ordered: Self.timeline21)
+        static let timeline22: Timeline.Track<Swift.Double, Swift.Double> = made { try Timeline.Track<Double, Double>(ordered: Self.timeline21) }
         static let timeline23: Spring<Swift.Double> = {
             do { return try Spring<Double>(frequency: 1.5, ratio: 1.5) } catch { preconditionFailure("the spring's values are positive") }
         }()
@@ -41,7 +45,7 @@
             let span: Swift.Range<Rational> = 0..<4
             // CEILING: The track keeps its keyframes and a closure for each of their segments' easing.
             Self.record("Timeline.Track.envelope(over:rise:fall:easing:)", expected: 9) {
-                Benchmark.consume(Timeline.Track<Swift.Double, Swift.Double>.envelope(over: span, rise: Self.timeline3, fall: Self.timeline3))
+                do { Benchmark.consume(try Timeline.Track<Swift.Double, Swift.Double>.envelope(over: span, rise: Self.timeline3, fall: Self.timeline3)) } catch {}
             }
         }
 
@@ -141,7 +145,7 @@
 
         @Test
         func `Timeline.Track.init(ordered:easing:) allocates 3`() {
-            Self.record("Timeline.Track.init(ordered:easing:)", expected: 3) { Benchmark.consume(Timeline.Track<Int, Double>(ordered: Self.timeline15)) }
+            Self.record("Timeline.Track.init(ordered:easing:)", expected: 3) { do { Benchmark.consume(try Timeline.Track<Int, Double>(ordered: Self.timeline15)) } catch {} }
         }
 
         @Test
@@ -151,12 +155,14 @@
 
         @Test
         func `Timeline.Track.pulses(_:easing:) allocates 43`() {
-            Self.record("Timeline.Track.pulses(_:easing:)", expected: 43) { Benchmark.consume(Timeline.Track<Double, Double>.pulses(Self.timeline19)) }
+            Self.record("Timeline.Track.pulses(_:easing:)", expected: 43) { do { Benchmark.consume(try Timeline.Track<Double, Double>.pulses(Self.timeline19)) } catch {} }
         }
 
         @Test
         func `Timeline.Track.ramp(at:lasting:easing:) allocates 19`() {
-            Self.record("Timeline.Track.ramp(at:lasting:easing:)", expected: 19) { Benchmark.consume(Timeline.Track<Double, Double>.ramp(at: Self.timeline3, lasting: Self.timeline3)) }
+            Self.record("Timeline.Track.ramp(at:lasting:easing:)", expected: 19) {
+                do { Benchmark.consume(try Timeline.Track<Double, Double>.ramp(at: Self.timeline3, lasting: Self.timeline3)) } catch {}
+            }
         }
 
         @Test
@@ -188,7 +194,7 @@
 
         @Test
         func `Timeline.Track.steps(_:) allocates 3`() {
-            Self.record("Timeline.Track.steps(_:)", expected: 3) { Benchmark.consume(Timeline.Track<Int, Double>.steps(Self.timeline15)) }
+            Self.record("Timeline.Track.steps(_:)", expected: 3) { do { Benchmark.consume(try Timeline.Track<Int, Double>.steps(Self.timeline15)) } catch {} }
         }
 
         @Test
@@ -213,14 +219,14 @@
         @Test
         func `A series keeps its instants in one array`() {
             Self.record("Timeline.Series.init(_:from:to:weights:)", expected: 1) {
-                Benchmark.consume(Timeline.Series(Self.timeline17, from: Self.timeline3, to: Self.timeline3, weights: Self.timeline6))
+                do { Benchmark.consume(try Timeline.Series(Self.timeline17, from: Self.timeline3, to: Self.timeline3, weights: Self.timeline6)) } catch {}
             }
         }
 
         @Test
         func `A weighted stagger keeps the array of its tracks and each track's keyframes`() {
             Self.record("Timeline.Track.staggered(count:over:weights:)", expected: 2) {
-                Benchmark.consume(Self.timeline16.staggered(count: Self.timeline17, over: Self.timeline3, weights: Self.timeline6))
+                do { Benchmark.consume(try Self.timeline16.staggered(count: Self.timeline17, over: Self.timeline3, weights: Self.timeline6)) } catch {}
             }
         }
 

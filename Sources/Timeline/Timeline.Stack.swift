@@ -78,6 +78,6 @@ extension Timeline.Stack {
     public static func sequence(_ contents: [Content], cuts: Timeline.Series) throws(Error) -> Self {
         let instants = cuts.instants
         guard instants.count == contents.count + 1 else { throw .cuts }
-        return Self(contents.indices.map { index in Timeline.Layer(contents[index], over: instants[index]..<instants[index + 1]) })
+        return Self(zip(contents, zip(instants, instants.dropFirst())).map { content, ends in Timeline.Layer(content, over: ends.0..<ends.1) })
     }
 }

@@ -6,8 +6,8 @@ extension Timeline {
         from start: Rational,
         to end: Rational,
         weights: some Swift.Sequence<Rational>
-    ) -> [Rational] {
-        instants(count, from: start, to: end, weights: weights) { $0 }
+    ) throws(Series.Error) -> [Rational] {
+        try instants(count, from: start, to: end, weights: weights) { $0 }
     }
 
     static func instants<Element>(
@@ -16,19 +16,17 @@ extension Timeline {
         to end: Rational,
         weights: some Swift.Sequence<Rational>,
         _ element: (Rational) -> Element
-    ) -> [Element] {
+    ) throws(Series.Error) -> [Element] {
         let count = Int(clamping: count)
         guard count > 1 else { return count == 1 ? [element(start)] : [] }
         let gaps = Array(weights.prefix(count - 1))
-        precondition(gaps.count == count - 1, "A stagger draws one weight for each gap")
-        precondition(gaps.allSatisfy { $0 >= .zero }, "A gap's weight is not negative")
+        guard gaps.count == count - 1, gaps.allSatisfy({ $0 >= .zero }) else { throw .weights }
         let total = gaps.reduce(Rational.zero, +)
-        precondition(total > .zero, "A stagger's weights are not all zero")
         let unit: Rational
         do throws(Rational.Error) {
             unit = try (end - start).divided(by: total)
         } catch {
-            preconditionFailure("The weights' total is positive")
+            throw .weights
         }
         var result = [element(start)]
         result.reserveCapacity(count)

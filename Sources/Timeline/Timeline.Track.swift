@@ -8,7 +8,9 @@ extension Timeline {
 
         public init(_ keyframes: [Keyframe], tail: Tail? = nil) throws(Error) {
             guard !keyframes.isEmpty else { throw .empty }
-            guard keyframes.indices.dropFirst().allSatisfy({ keyframes[$0 - 1].time < keyframes[$0].time }) else { throw .order }
+            for index in 1..<keyframes.count {
+                guard keyframes[index - 1].time < keyframes[index].time else { throw .order }
+            }
             self.keyframes = keyframes
             self.tail = tail
         }
@@ -18,19 +20,17 @@ extension Timeline {
 extension Timeline.Track: Sendable where Value: Sendable {}
 
 extension Timeline.Track {
-    public init(ordered keyframes: [Keyframe], tail: Tail? = nil) {
-        precondition(!keyframes.isEmpty, "A track has at least one keyframe")
-        precondition(keyframes.indices.dropFirst().allSatisfy { keyframes[$0 - 1].time < keyframes[$0].time }, "A track's instants strictly increase")
+    private init(arranged keyframes: [Keyframe], tail: Tail?) {
         self.keyframes = keyframes
         self.tail = tail
     }
 
-    public init(ordered keys: [(Rational, Value)], easing: Easing<Scalar> = .linear) {
-        self.init(ordered: keys.map { Keyframe(at: $0.0, $0.1, easing: easing) })
+    public init(ordered keys: [(Rational, Value)], easing: Easing<Scalar> = .linear) throws(Error) {
+        try self.init(keys.map { Keyframe(at: $0.0, $0.1, easing: easing) })
     }
 
-    public static func steps(_ keys: [(Rational, Value)]) -> Self {
-        Self(ordered: keys, easing: .hold)
+    public static func steps(_ keys: [(Rational, Value)]) throws(Error) -> Self {
+        try Self(ordered: keys, easing: .hold)
     }
 
     public init(constant value: Value, at time: Rational = .zero) {
@@ -61,7 +61,7 @@ extension Timeline.Track {
         var elapsed = (time - from.time).approximation(as: Scalar.self)
         var duration = (to.time - from.time).approximation(as: Scalar.self)
         if !duration.isFinite {
-            (elapsed, duration) = (Self.ratio(time - from.time, to.time - from.time).approximation(as: Scalar.self), 1)
+            (elapsed, duration) = (Self.ratio(time - from.time, to.time - from.time), 1)
         }
         let share = from.easing.progress(elapsed, duration)
         if share == 0 { return from.value }
@@ -85,10 +85,23 @@ extension Timeline.Track {
         let from = keyframes[low]
         guard time > from.time else { return from.value }
         guard high < keyframes.endIndex else { return try ending(at: time, interpolating: interpolate) }
+        return try curve(at: time, from: low, to: high, interpolating: interpolate)
+    }
+
+    private func curve<Failure: Swift::Error>(
+        at time: Rational,
+        from low: Int,
+        to high: Int,
+        interpolating interpolate: (Value, Value, Scalar) throws(Failure) -> Value
+    ) throws(Failure) -> Value {
+        let from = keyframes[low]
         let to = keyframes[high]
-        let leaving = try control(at: low, toward: high, interpolating: interpolate)
-        let entering = try control(at: high, toward: low, interpolating: interpolate)
-        let t = Self.ratio(time - from.time, to.time - from.time).approximation(as: Scalar.self)
+        let span = to.time - from.time
+        let before = low > 0 ? keyframes[low - 1] : nil
+        let after = high < keyframes.endIndex - 1 ? keyframes[high + 1] : nil
+        let leaving = try Self.control(from.value, behind: before, ahead: to, over: span, interpolating: interpolate)
+        let entering = try Self.control(to.value, behind: after, ahead: from, over: span, interpolating: interpolate)
+        let t = Self.ratio(time - from.time, span)
         let first = try interpolate(from.value, leaving, t)
         let middle = try interpolate(leaving, entering, t)
         let last = try interpolate(entering, to.value, t)
@@ -114,29 +127,21 @@ extension Timeline.Track {
         return try interpolate(last.value, tail.value, tail.progress((time - last.time).approximation(as: Scalar.self)))
     }
 
-    private func control<Failure: Swift::Error>(
-        at index: Int,
-        toward other: Int,
+    private static func control<Failure: Swift::Error>(
+        _ value: Value,
+        behind: Keyframe?,
+        ahead: Keyframe,
+        over span: Rational,
         interpolating interpolate: (Value, Value, Scalar) throws(Failure) -> Value
     ) throws(Failure) -> Value {
-        let lower = Swift.max(index - 1, keyframes.startIndex)
-        let upper = Swift.min(index + 1, keyframes.endIndex - 1)
-        let (behind, ahead) = other > index ? (lower, upper) : (upper, lower)
-        let span = other > index ? keyframes[other].time - keyframes[index].time : keyframes[index].time - keyframes[other].time
-        let reach = 3 * (keyframes[upper].time - keyframes[lower].time)
-        let share = Self.ratio(span, reach).approximation(as: Scalar.self)
-        let value = keyframes[index].value
-        guard behind != index else { return try interpolate(value, keyframes[ahead].value, share) }
-        let lever = Self.ratio(reach, reach - span).approximation(as: Scalar.self)
-        return try interpolate(try interpolate(keyframes[behind].value, value, lever), keyframes[ahead].value, share)
+        guard let behind else { return try interpolate(value, ahead.value, 1 / 3) }
+        let reach = 3 * (ahead.time - behind.time).absolute
+        let lever = ratio(reach, reach - span)
+        return try interpolate(try interpolate(behind.value, value, lever), ahead.value, ratio(span, reach))
     }
 
-    private static func ratio(_ time: Rational, _ other: Rational) -> Rational {
-        do throws(Rational.Error) {
-            return try time.divided(by: other)
-        } catch {
-            preconditionFailure("A segment of a track is not empty")
-        }
+    private static func ratio(_ time: Rational, _ other: Rational) -> Scalar {
+        Rational.approximation(of: time.numerator * other.denominator, over: time.denominator * other.numerator, as: Scalar.self)
     }
 }
 
@@ -149,8 +154,8 @@ extension Timeline.Track {
         for keyframe in keyframes {
             result.append(.init(at: keyframe.time, try transform(keyframe.value), easing: keyframe.easing))
         }
-        guard let tail else { return Timeline.Track<Result, Scalar>(ordered: result) }
-        return Timeline.Track<Result, Scalar>(ordered: result, tail: .init(toward: try transform(tail.value), tail.progress))
+        guard let tail else { return Timeline.Track<Result, Scalar>(arranged: result, tail: nil) }
+        return Timeline.Track<Result, Scalar>(arranged: result, tail: .init(toward: try transform(tail.value), tail.progress))
     }
 
     public func shifted(by offset: Rational) -> Self {
@@ -160,13 +165,13 @@ extension Timeline.Track {
             let keyframe = keyframes[index]
             result.append(Keyframe(at: keyframe.time + offset, keyframe.value, easing: keyframe.easing))
         }
-        return Self(ordered: result, tail: tail)
+        return Self(arranged: result, tail: tail)
     }
 
     public func stretched(by factor: Rational) throws(Error) -> Self {
         guard factor > .zero else { throw .factor }
         let start = start
-        return Self(ordered: keyframes.map { Keyframe(at: start + ($0.time - start) * factor, $0.value, easing: $0.easing) }, tail: tail)
+        return Self(arranged: keyframes.map { Keyframe(at: start + ($0.time - start) * factor, $0.value, easing: $0.easing) }, tail: tail)
     }
 
     public var reversed: Self {
@@ -179,33 +184,32 @@ extension Timeline.Track {
             leaving = keyframe.easing.reversed
         }
         result.reverse()
-        return Self(ordered: result)
+        return Self(arranged: result, tail: nil)
     }
 
     public func appending(_ other: Self, after gap: Rational) throws(Error) -> Self {
         guard gap > .zero else { throw .order }
-        return Self(ordered: keyframes + other.shifted(by: end + gap - other.start).keyframes, tail: other.tail)
+        return Self(arranged: keyframes + other.shifted(by: end + gap - other.start).keyframes, tail: other.tail)
     }
 
     public func staggered(count: Cardinal, every interval: Rational) -> [Self] {
         var result: [Self] = []
         var offset = Rational.zero
-        for _ in (0..<Int(bitPattern: count)) {
+        for _ in 0..<UInt(count) {
             result.append(shifted(by: offset))
             offset += interval
         }
         return result
     }
 
-    public func staggered(count: Cardinal, over span: Rational, weights: some Swift.Sequence<Rational>) -> [Self] {
-        Timeline.instants(count, from: .zero, to: span, weights: weights) { shifted(by: $0) }
+    public func staggered(count: Cardinal, over span: Rational, weights: some Swift.Sequence<Rational>) throws(Timeline.Series.Error) -> [Self] {
+        try Timeline.instants(count, from: .zero, to: span, weights: weights) { shifted(by: $0) }
     }
 }
 
 extension Timeline.Track where Value == Scalar {
-    public static func ramp(at start: Rational, lasting duration: Rational, easing: Easing<Scalar> = .linear) -> Self {
-        precondition(duration > .zero, "A ramp lasts a positive duration")
-        return Self(ordered: [Keyframe(at: start, 0, easing: easing), Keyframe(at: start + duration, 1)])
+    public static func ramp(at start: Rational, lasting duration: Rational, easing: Easing<Scalar> = .linear) throws(Error) -> Self {
+        try Self([Keyframe(at: start, 0, easing: easing), Keyframe(at: start + duration, 1)])
     }
 
     public static func envelope(
@@ -213,35 +217,30 @@ extension Timeline.Track where Value == Scalar {
         rise: Rational,
         fall: Rational,
         easing: Easing<Scalar> = .linear
-    ) -> Self {
-        precondition(rise > .zero && fall > .zero, "An envelope rises and falls over positive durations")
+    ) throws(Error) -> Self {
         let (risen, falling) = (interval.lowerBound + rise, interval.upperBound - fall)
-        precondition(risen <= falling, "An envelope has risen before it falls")
+        guard risen <= falling else { throw .order }
         var keyframes: [Keyframe] = []
         keyframes.reserveCapacity(4)
         keyframes.append(Keyframe(at: interval.lowerBound, 0, easing: easing))
         keyframes.append(Keyframe(at: risen, 1, easing: easing))
         if falling > risen { keyframes.append(Keyframe(at: falling, 1, easing: easing)) }
         keyframes.append(Keyframe(at: interval.upperBound, 0))
-        return Self(ordered: keyframes)
+        return try Self(keyframes)
     }
 
     public static func pulses(
         _ pulses: [(at: Rational, peak: Scalar, lasting: Rational)],
         easing: Easing<Scalar> = .linear
-    ) -> Self {
+    ) throws(Error) -> Self {
         guard let first = pulses.first else { return Self(constant: 0) }
         var keyframes = [Keyframe(at: first.at - first.lasting, 0, easing: .hold)]
         keyframes.reserveCapacity(2 * pulses.count + 1)
-        var previous: Rational?
         for pulse in pulses {
-            precondition(pulse.lasting > .zero, "A pulse lasts a positive duration")
-            if let previous { precondition(pulse.at > previous, "A pulse starts after the one before has died away") }
             keyframes.append(Keyframe(at: pulse.at, pulse.peak, easing: easing))
             keyframes.append(Keyframe(at: pulse.at + pulse.lasting, 0, easing: .hold))
-            previous = pulse.at + pulse.lasting
         }
-        return Self(ordered: keyframes)
+        return try Self(keyframes)
     }
 
     public func value(at time: Rational) -> Value {

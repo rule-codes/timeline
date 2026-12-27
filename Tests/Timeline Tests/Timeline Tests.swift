@@ -208,11 +208,11 @@ extension `Timeline Tests` {
         func `An uneven stagger matches the even one for equal weights`() throws {
             let track = try `Timeline Tests`.ramp()
             let even = track.staggered(count: 4, every: `Timeline Tests`.ratio(1, 10))
-            let weighted = track.staggered(count: 4, over: `Timeline Tests`.ratio(3, 10), weights: repeatElement(Rational(1), count: 3))
+            let weighted = try track.staggered(count: 4, over: `Timeline Tests`.ratio(3, 10), weights: repeatElement(Rational(1), count: 3))
             #expect(weighted.map(\.start) == even.map(\.start))
-            let uneven = track.staggered(count: 3, over: 2, weights: [1, 3])
+            let uneven = try track.staggered(count: 3, over: 2, weights: [1, 3])
             #expect(uneven.map(\.start) == [1, `Timeline Tests`.ratio(3, 2), 3])
-            #expect(track.staggered(count: 0, over: 2, weights: [Rational]()).isEmpty)
+            #expect(try track.staggered(count: 0, over: 2, weights: [Rational]()).isEmpty)
         }
     }
 }
@@ -306,6 +306,7 @@ extension `Timeline Tests` {
             #expect(stack.alive(at: 8).map(\.content) == ["scene two"])
             #expect(stack.alive(at: 9).isEmpty && stack.alive(at: -1).isEmpty)
             #expect(stack.shifted(by: 1).span == 1..<10)
+            #expect(Timeline.Stack([Timeline.Layer("late", over: 3..<4), Timeline.Layer("early", over: 1..<2)]).span == 1..<4)
             #expect(stack.appending(Timeline.Stack([Timeline.Layer("end", over: 9..<10)])).layers.count == 4)
         }
 
@@ -388,17 +389,17 @@ extension `Timeline Tests` {
     @Suite
     struct Shorthand {
         @Test
-        func `Keys in order make a track without a throw, and steps hold each value until the next`() {
-            let track = `Timeline Tests`.Values(ordered: [(1, 0), (2, 10), (4, 40)])
+        func `Keys in order make a track without a throw, and steps hold each value until the next`() throws {
+            let track = try `Timeline Tests`.Values(ordered: [(1, 0), (2, 10), (4, 40)])
             #expect(track.keyframes.map(\.time) == [1, 2, 4])
             #expect(track.value(at: 3) == 25 && track.value(at: 0) == 0 && track.value(at: 9) == 40)
-            let eased = `Timeline Tests`.Values(ordered: [(0, 0), (2, 1)], easing: .smooth)
+            let eased = try `Timeline Tests`.Values(ordered: [(0, 0), (2, 1)], easing: .smooth)
             #expect(eased.value(at: `Timeline Tests`.ratio(1, 2)) == 0.15625)
-            let steps = `Timeline Tests`.Values.steps([(0, 0), (2, 1), (3, 0)])
+            let steps = try `Timeline Tests`.Values.steps([(0, 0), (2, 1), (3, 0)])
             #expect(steps.value(at: `Timeline Tests`.ratio(199, 100)) == 0)
             #expect(steps.value(at: 2) == 1 && steps.value(at: `Timeline Tests`.ratio(299, 100)) == 1)
             #expect(steps.value(at: 3) == 0 && steps.value(at: 10) == 0)
-            let keyframes = `Timeline Tests`.Values(ordered: [Keyframe(at: 0, 0, easing: .hold), Keyframe(at: 1, 1)])
+            let keyframes = try `Timeline Tests`.Values([Keyframe(at: 0, 0, easing: .hold), Keyframe(at: 1, 1)])
             #expect(keyframes.value(at: `Timeline Tests`.ratio(1, 2)) == 0)
         }
 
@@ -412,26 +413,50 @@ extension `Timeline Tests` {
         }
 
         @Test
-        func `A ramp rises from zero to one over its duration on its easing`() {
-            let ramp = `Timeline Tests`.Values.ramp(at: 2, lasting: 4)
+        func `Keys out of order make no track`() {
+            #expect(throws: `Timeline Tests`.Values.Error.empty) { try `Timeline Tests`.Values(ordered: []) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values(ordered: [(1, 0), (1, 1)]) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.steps([(2, 0), (1, 1)]) }
+        }
+
+        @Test(arguments: [0, -1] as [Rational])
+        func `A ramp, an envelope and a pulse last a positive duration`(duration: Rational) {
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.ramp(at: 2, lasting: duration) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.envelope(over: 0..<4, rise: duration, fall: 1) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.envelope(over: 0..<4, rise: 1, fall: duration) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.envelope(over: 0..<4, rise: 4 - duration, fall: duration) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.pulses([(at: 1, peak: 1, lasting: duration)]) }
+        }
+
+        @Test
+        func `An envelope has risen before it falls, and a pulse starts after the one before has died away`() {
+            #expect(throws: `Timeline Tests`.Values.Error.order) { try `Timeline Tests`.Values.envelope(over: 0..<4, rise: 3, fall: 2) }
+            #expect(throws: `Timeline Tests`.Values.Error.order) {
+                try `Timeline Tests`.Values.pulses([(at: 1, peak: 1, lasting: 2), (at: 3, peak: 1, lasting: 1)])
+            }
+        }
+
+        @Test
+        func `A ramp rises from zero to one over its duration on its easing`() throws {
+            let ramp = try `Timeline Tests`.Values.ramp(at: 2, lasting: 4)
             #expect(ramp.value(at: 1) == 0 && ramp.value(at: 2) == 0)
             #expect(ramp.value(at: 3) == 0.25 && ramp.value(at: 6) == 1 && ramp.value(at: 9) == 1)
-            let smooth = `Timeline Tests`.Values.ramp(at: 0, lasting: 2, easing: .smooth)
+            let smooth = try `Timeline Tests`.Values.ramp(at: 0, lasting: 2, easing: .smooth)
             #expect(smooth.value(at: `Timeline Tests`.ratio(1, 2)) == 0.15625)
         }
 
         @Test
-        func `An envelope rises, stays up and falls inside its interval`() {
-            let shown = `Timeline Tests`.Values.envelope(over: 1..<6, rise: 1, fall: 2)
+        func `An envelope rises, stays up and falls inside its interval`() throws {
+            let shown = try `Timeline Tests`.Values.envelope(over: 1..<6, rise: 1, fall: 2)
             #expect(shown.value(at: 1) == 0 && shown.value(at: 2) == 1 && shown.value(at: 4) == 1)
             #expect(shown.value(at: `Timeline Tests`.ratio(3, 2)) == 0.5 && shown.value(at: 5) == 0.5)
             #expect(shown.value(at: 6) == 0 && shown.value(at: 100) == 0)
-            #expect(`Timeline Tests`.Values.envelope(over: 0..<3, rise: 1, fall: 2).value(at: 1) == 1)
+            #expect(try `Timeline Tests`.Values.envelope(over: 0..<3, rise: 1, fall: 2).value(at: 1) == 1)
         }
 
         @Test
-        func `Pulses jump to their peak and die away to zero`() {
-            let hits = `Timeline Tests`.Values.pulses(
+        func `Pulses jump to their peak and die away to zero`() throws {
+            let hits = try `Timeline Tests`.Values.pulses(
                 [(at: 1, peak: 1, lasting: 2), (at: 4, peak: 0.5, lasting: 1), (at: 10, peak: 0.8, lasting: 4)],
                 easing: .power(3).reversed
             )
@@ -443,15 +468,15 @@ extension `Timeline Tests` {
             #expect(hits.value(at: 5) == 0 && hits.value(at: 7) == 0 && hits.value(at: `Timeline Tests`.ratio(999, 100)) == 0)
             #expect(hits.value(at: 10) == 0.8 && hits.value(at: 14) == 0 && hits.value(at: 100) == 0)
             #expect(hits.start == -1)
-            let even = `Timeline Tests`.Values.pulses([(at: 0, peak: 1, lasting: 4)])
+            let even = try `Timeline Tests`.Values.pulses([(at: 0, peak: 1, lasting: 4)])
             #expect(even.value(at: 1) == 0.75)
-            #expect(`Timeline Tests`.Values.pulses([]).value(at: 3) == 0)
+            #expect(try `Timeline Tests`.Values.pulses([]).value(at: 3) == 0)
         }
 
         @Test
-        func `A smooth curve passes through every key, meets each with its neighbours' slope, and is cubic between`() {
+        func `A smooth curve passes through every key, meets each with its neighbours' slope, and is cubic between`() throws {
             let keys: [(Rational, Double)] = [(0, 0), (1, 2), (3, 2), (4, 10)]
-            let track = `Timeline Tests`.Values(ordered: keys)
+            let track = try `Timeline Tests`.Values(ordered: keys)
             #expect(keys.allSatisfy { track.smooth(at: $0.0) == $0.1 })
             #expect(track.smooth(at: -1) == 0 && track.smooth(at: 5) == 10)
             let step = 1e-6
@@ -466,7 +491,7 @@ extension `Timeline Tests` {
             let half = 0.5 * 0 + 0.125 * 2 + 0.5 * 2 - 0.125 * (2.0 / 3)
             #expect(abs(track.smooth(at: `Timeline Tests`.ratio(1, 2)) - half) < 1e-15)
             #expect(abs(slope(4 - 2 * step) - 8) < 1e-4)
-            let line = `Timeline Tests`.Values(ordered: [(0, 0), (1, 1), (2, 2)])
+            let line = try `Timeline Tests`.Values(ordered: [(0, 0), (1, 1), (2, 2)])
             #expect((0...20).allSatisfy { abs(line.smooth(at: `Timeline Tests`.ratio($0, 10)) - Double($0) / 10) < 1e-15 })
         }
     }
@@ -485,47 +510,57 @@ extension `Timeline Tests` {
         }
 
         @Test
-        func `The first instant is the start and the last the end, exactly`() {
+        func `The first instant is the start and the last the end, exactly`() throws {
             let (start, end) = (`Timeline Tests`.ratio(1001, 30000), `Timeline Tests`.ratio(7, 3))
-            let instants = Timeline.instants(9, from: start, to: end, weights: Self.draws(seed: 7))
+            let instants = try Timeline.instants(9, from: start, to: end, weights: Self.draws(seed: 7))
             #expect(instants.count == 9)
             #expect(instants.first == start)
             #expect(instants.last == end)
-            let exact = Timeline.instants(3, from: 0, to: 2, weights: [1, 3])
+            let exact = try Timeline.instants(3, from: 0, to: 2, weights: [1, 3])
             #expect(exact == [0, `Timeline Tests`.ratio(1, 2), 2])
         }
 
         @Test
-        func `Instants never go back, and a zero weight makes two coincide`() {
+        func `Instants never go back, and a zero weight makes two coincide`() throws {
             for seed in [UInt64(1), 2, 3, 99] {
-                let instants = Timeline.instants(40, from: -1, to: 5, weights: Self.draws(seed: seed))
+                let instants = try Timeline.instants(40, from: -1, to: 5, weights: Self.draws(seed: seed))
                 #expect(zip(instants, instants.dropFirst()).allSatisfy { $0 <= $1 })
             }
-            let instants = Timeline.instants(4, from: 0, to: 1, weights: [1, 0, 1])
+            let instants = try Timeline.instants(4, from: 0, to: 1, weights: [1, 0, 1])
             #expect(instants == [0, `Timeline Tests`.ratio(1, 2), `Timeline Tests`.ratio(1, 2), 1])
         }
 
         @Test
-        func `Equal weights give the even stagger`() {
-            let instants = Timeline.instants(6, from: 2, to: 7, weights: repeatElement(`Timeline Tests`.ratio(1, 3), count: 5))
+        func `Equal weights give the even stagger`() throws {
+            let instants = try Timeline.instants(6, from: 2, to: 7, weights: repeatElement(`Timeline Tests`.ratio(1, 3), count: 5))
             #expect(instants == [2, 3, 4, 5, 6, 7])
         }
 
         @Test
-        func `Only the weights' proportions matter`() {
+        func `Only the weights' proportions matter`() throws {
             let weights = Array(Self.draws(seed: 11).prefix(7))
             let factor = `Timeline Tests`.ratio(7, 3)
-            let plain = Timeline.instants(8, from: 1, to: 4, weights: weights)
-            let scaled = Timeline.instants(8, from: 1, to: 4, weights: weights.map { $0 * factor })
+            let plain = try Timeline.instants(8, from: 1, to: 4, weights: weights)
+            let scaled = try Timeline.instants(8, from: 1, to: 4, weights: weights.map { $0 * factor })
             #expect(plain == scaled)
         }
 
         @Test
-        func `No events, one event and two events`() {
-            #expect(Timeline.instants(0, from: 1, to: 4, weights: [Rational]()).isEmpty)
-            #expect(Timeline.instants(1, from: 1, to: 4, weights: [Rational]()) == [1])
-            #expect(Timeline.instants(2, from: 1, to: 4, weights: [`Timeline Tests`.ratio(1, 1000)]) == [1, 4])
-            #expect(Timeline.instants(2, from: 1, to: 4, weights: Self.draws(seed: 5)) == [1, 4])
+        func `Weights that are too few, below zero or all zero give no instants`() throws {
+            let weights: [[Rational]] = [[], [1], [2, -1], [0, 0]]
+            for weights in weights {
+                #expect(throws: Timeline.Series.Error.weights) { try Timeline.instants(3, from: 0, to: 1, weights: weights) }
+                #expect(throws: Timeline.Series.Error.weights) { try `Timeline Tests`.ramp().staggered(count: 3, over: 1, weights: weights) }
+            }
+            #expect(try Timeline.instants(3, from: 1, to: 0, weights: [1, 1]) == [1, `Timeline Tests`.ratio(1, 2), 0])
+        }
+
+        @Test
+        func `No events, one event and two events`() throws {
+            #expect(try Timeline.instants(0, from: 1, to: 4, weights: [Rational]()).isEmpty)
+            #expect(try Timeline.instants(1, from: 1, to: 4, weights: [Rational]()) == [1])
+            #expect(try Timeline.instants(2, from: 1, to: 4, weights: [`Timeline Tests`.ratio(1, 1000)]) == [1, 4])
+            #expect(try Timeline.instants(2, from: 1, to: 4, weights: Self.draws(seed: 5)) == [1, 4])
         }
     }
 }
@@ -591,7 +626,7 @@ extension `Timeline Tests` {
 
         @Test
         func `A track appended after a tail cuts it, bridging the gap by the last easing, and brings its own tail`() throws {
-            let first = `Timeline Tests`.Values(ordered: [(0, 0), (1, 10)], easing: .hold)
+            let first = try `Timeline Tests`.Values(ordered: [(0, 0), (1, 10)], easing: .hold)
             let open = try `Timeline Tests`.Values(first.keyframes, tail: .init(toward: 99) { $0 })
             let second = `Timeline Tests`.Values(from: 50, at: 0, tail: .init(toward: 60) { $0 })
             let joined = try open.appending(second, after: 1)
@@ -603,7 +638,7 @@ extension `Timeline Tests` {
 
         @Test
         func `Shifting, stretching and mapping keep a tail, which counts seconds after the last keyframe; reversing drops it`() throws {
-            let track = `Timeline Tests`.Values(ordered: [Keyframe(at: 0, 0), Keyframe(at: 1, 10)], tail: .init(toward: 20) { $0 })
+            let track = try `Timeline Tests`.Values([Keyframe(at: 0, 0), Keyframe(at: 1, 10)], tail: .init(toward: 20) { $0 })
             #expect(track.shifted(by: 5).value(at: `Timeline Tests`.ratio(13, 2)) == 15)
             #expect(try track.stretched(by: 2).value(at: `Timeline Tests`.ratio(5, 2)) == 15)
             let labels = track.map { "v\(Int($0))" }
@@ -629,21 +664,21 @@ extension `Timeline Tests` {
     @Suite
     struct Smoothing {
         @Test
-        func `A track of pairs smooths to what two scalar tracks give, since smoothing needs only the interpolation`() {
+        func `A track of pairs smooths to what two scalar tracks give, since smoothing needs only the interpolation`() throws {
             let times: [Rational] = [0, `Timeline Tests`.ratio(1, 3), 1, `Timeline Tests`.ratio(7, 2), 4]
             let xs: [Double] = [0, 2, -1, 2, 10]
             let ys: [Double] = [5, 4, 4, -3, 0.5]
-            let pairs = Timeline.Track<Pair, Double>(ordered: (0..<5).map { Timeline.Track<Pair, Double>.Keyframe(at: times[$0], Pair(x: xs[$0], y: ys[$0])) })
-            let x = `Timeline Tests`.Values(ordered: (0..<5).map { (times[$0], xs[$0]) })
-            let y = `Timeline Tests`.Values(ordered: (0..<5).map { (times[$0], ys[$0]) })
+            let pairs = try Timeline.Track<Pair, Double>((0..<5).map { Timeline.Track<Pair, Double>.Keyframe(at: times[$0], Pair(x: xs[$0], y: ys[$0])) })
+            let x = try `Timeline Tests`.Values(ordered: (0..<5).map { (times[$0], xs[$0]) })
+            let y = try `Timeline Tests`.Values(ordered: (0..<5).map { (times[$0], ys[$0]) })
             let instants = (-6...54).map { `Timeline Tests`.ratio($0, 12) }
             #expect(instants.allSatisfy { pairs.smooth(at: $0, interpolating: Pair.mix) == Pair(x: x.smooth(at: $0), y: y.smooth(at: $0)) })
         }
 
         @Test
-        func `A smooth curve is the Hermite cubic with each keyframe's slope that of its neighbours`() {
+        func `A smooth curve is the Hermite cubic with each keyframe's slope that of its neighbours`() throws {
             let keys: [(Rational, Double)] = [(0, 1), (1, 3), (3, 2), (4, 10), (6, -2)]
-            let track = `Timeline Tests`.Values(ordered: keys)
+            let track = try `Timeline Tests`.Values(ordered: keys)
             func slope(_ index: Int) -> Double {
                 let (low, high) = (Swift.max(index - 1, keys.startIndex), Swift.min(index + 1, keys.endIndex - 1))
                 return (keys[high].1 - keys[low].1) / (keys[high].0 - keys[low].0).approximation(as: Double.self)
@@ -665,7 +700,7 @@ extension `Timeline Tests` {
 
         @Test
         func `Smoothing fails with the interpolation's typed failure, and follows the tail after the last keyframe`() throws {
-            let track = `Timeline Tests`.Values(ordered: [Keyframe(at: 0, 0), Keyframe(at: 1, 10)], tail: .init(toward: 20) { $0 })
+            let track = try `Timeline Tests`.Values([Keyframe(at: 0, 0), Keyframe(at: 1, 10)], tail: .init(toward: 20) { $0 })
             func refuse(_ from: Double, _ to: Double, _ progress: Double) throws(Failure) -> Double { throw Failure() }
             #expect(throws: Failure()) { try track.smooth(at: `Timeline Tests`.ratio(1, 2), interpolating: refuse) }
             #expect(try track.smooth(at: 1, interpolating: refuse) == 10)
@@ -678,26 +713,32 @@ extension `Timeline Tests` {
     @Suite
     struct Series {
         @Test
-        func `The count at an instant is the events at or before it`() {
-            let series = Timeline.Series(ordered: [1, 2, 2, 3, `Timeline Tests`.ratio(7, 2), 5])
+        func `The count at an instant is the events at or before it`() throws {
+            let series = try Timeline.Series(ordered: [1, 2, 2, 3, `Timeline Tests`.ratio(7, 2), 5])
             let instants = (-4...30).map { `Timeline Tests`.ratio($0, 4) }
             #expect(instants.allSatisfy { time in series.count(at: time) == Cardinal(UInt(series.instants.filter { $0 <= time }.count)) })
             #expect(series.count(at: 0) == .zero && series.count(at: 2) == Cardinal(UInt(3)) && series.count(at: 99) == Cardinal(UInt(6)))
-            #expect(Timeline.Series(ordered: []).count(at: 1) == .zero)
+            #expect(try Timeline.Series(ordered: []).count(at: 1) == .zero)
         }
 
         @Test
-        func `A series by weights has the instants of the stagger`() {
+        func `A series never goes back`() {
+            #expect(throws: Timeline.Series.Error.order) { try Timeline.Series(ordered: [1, 3, 2]) }
+            #expect(throws: Timeline.Series.Error.order) { try Timeline.Series(3, from: 1, to: 0, weights: [1, 1]) }
+        }
+
+        @Test
+        func `A series by weights has the instants of the stagger`() throws {
             let weights = (1...11).map { `Timeline Tests`.ratio($0, 8) }
-            let series = Timeline.Series(12, from: 1, to: 4, weights: weights)
-            #expect(series.instants == Timeline.instants(12, from: 1, to: 4, weights: weights))
+            let series = try Timeline.Series(12, from: 1, to: 4, weights: weights)
+            #expect(try series.instants == Timeline.instants(12, from: 1, to: 4, weights: weights))
             #expect(series.count(at: 4) == Cardinal(UInt(12)) && series.count(at: `Timeline Tests`.ratio(99, 100)) == .zero)
         }
 
         @Test
         func `Two steps on a loop of two blinks is a square wave: on for one blink, off for the next`() throws {
             let blink = `Timeline Tests`.ratio(1, 2)
-            let wave = Timeline.Track<Bool, Double>.steps([(0, true), (blink, false)])
+            let wave = try Timeline.Track<Bool, Double>.steps([(0, true), (blink, false)])
             let loop = try Timeline.Loop(period: 2 * blink)
             for eighth in (0...80) {
                 let lit = wave.value(at: `Timeline Tests`.ratio(eighth, 8), looping: loop) { from, _, _ in from }
@@ -710,17 +751,17 @@ extension `Timeline Tests` {
     @Suite
     struct `Extreme inputs` {
         @Test
-        func `A sequence never has three layers alive`() {
+        func `A sequence never has three layers alive`() throws {
             #expect(throws: Timeline.Stack<String>.Error.duration) {
                 try Timeline.Stack.sequence([("a", 3), ("b", `Timeline Tests`.ratio(3, 5)), ("c", 3)], overlap: `Timeline Tests`.ratio(1, 2))
             }
         }
 
         @Test
-        func `A held or completed segment gives its key exactly`() {
-            let far = Timeline.Track<Double, Double>.steps([(0, 1), (1, 1e17)]).reversed
+        func `A held or completed segment gives its key exactly`() throws {
+            let far = try Timeline.Track<Double, Double>.steps([(0, 1), (1, 1e17)]).reversed
             #expect(far.value(at: `Timeline Tests`.ratio(1, 2)) == 1)
-            let unset = Timeline.Track<Double, Double>.steps([(0, 1), (1, .nan)])
+            let unset = try Timeline.Track<Double, Double>.steps([(0, 1), (1, .nan)])
             #expect(unset.value(at: `Timeline Tests`.ratio(1, 2)) == 1)
         }
 
@@ -731,16 +772,14 @@ extension `Timeline Tests` {
             #expect(loop.time(at: time) == `Timeline Tests`.ratio(1, 2))
         }
 
-        @Test(.timeLimit(.minutes(1)))
-        func `A count beyond Int stops as any count without its weights does`() async {
-            await #expect(processExitsWith: .failure) {
-                _ = Timeline.instants(Cardinal(UInt.max), from: 0, to: 1, weights: [1])
-            }
+        @Test
+        func `A count beyond Int is refused as any count without its weights is`() {
+            #expect(throws: Timeline.Series.Error.weights) { try Timeline.instants(Cardinal(UInt.max), from: 0, to: 1, weights: [1]) }
         }
 
         @Test
-        func `A segment longer than its scalar can count still interpolates`() {
-            let track = Timeline.Track<Float16, Float16>(ordered: [(0, 0), (100_000, 10)])
+        func `A segment longer than its scalar can count still interpolates`() throws {
+            let track = try Timeline.Track<Float16, Float16>(ordered: [(0, 0), (100_000, 10)])
             #expect(track.value(at: 50_000) == 5)
         }
     }
