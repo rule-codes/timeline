@@ -19,8 +19,8 @@ extension Timeline.Track.Tail where Scalar: Exponential.`Protocol` & Trigonometr
         return Self(toward: value) { elapsed in easing.progress(elapsed, elapsed) }
     }
 
-    public static func spring(toward value: Value, frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) -> Self {
-        let easing = Easing<Scalar>.spring(frequency: frequency, ratio: ratio, velocity: velocity)
+    public static func spring(toward value: Value, frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) throws(Spring<Scalar>.Error) -> Self {
+        let easing = try Easing<Scalar>.spring(frequency: frequency, ratio: ratio, velocity: velocity)
         return Self(toward: value) { elapsed in easing.progress(elapsed, elapsed) }
     }
 }

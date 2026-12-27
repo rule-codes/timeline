@@ -545,8 +545,14 @@ extension `Timeline Tests` {
             let easing = Easing<Double>.spring(spring, velocity: 3)
             let tail = `Timeline Tests`.Values.Tail.spring(toward: 1, spring, velocity: 3)
             #expect([0, 0.05, 0.3, 2].allSatisfy { tail.progress($0) == easing.progress($0, 1) })
-            let short = `Timeline Tests`.Values.Tail.spring(toward: 1, frequency: 8, ratio: 0.6, velocity: 3)
+            let short = try `Timeline Tests`.Values.Tail.spring(toward: 1, frequency: 8, ratio: 0.6, velocity: 3)
             #expect([0, 0.05, 0.3, 2].allSatisfy { short.progress($0) == tail.progress($0) })
+        }
+
+        @Test
+        func `A spring tail and a spring track refuse the frequency and the ratio that a spring refuses`() {
+            #expect(throws: Spring<Double>.Error.stiffness) { try `Timeline Tests`.Values.Tail.spring(toward: 1, frequency: 0, ratio: 0.6) }
+            #expect(throws: Spring<Double>.Error.damping) { try `Timeline Tests`.Values.spring(at: 2, frequency: 13, ratio: -1) }
         }
 
         @Test
@@ -557,7 +563,7 @@ extension `Timeline Tests` {
             #expect(track.value(at: `Timeline Tests`.ratio(9, 4)) == 1 - spring.displacement(at: 0.25))
             #expect(track.value(at: `Timeline Tests`.ratio(229, 100)) > 1.1)
             #expect(abs(track.value(at: 22) - 1) < 1e-12)
-            let written = `Timeline Tests`.Values.spring(at: 2, frequency: 13, ratio: 0.55, velocity: 2)
+            let written = try `Timeline Tests`.Values.spring(at: 2, frequency: 13, ratio: 0.55, velocity: 2)
             let thrown = `Timeline Tests`.Values.spring(at: 2, spring, velocity: 2)
             #expect(
                 (0...40).allSatisfy { step in

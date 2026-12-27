@@ -262,7 +262,7 @@ extension Timeline.Track where Value == Scalar, Scalar: Exponential.`Protocol` &
         Self(from: 0, at: start, tail: .spring(toward: 1, spring, velocity: velocity))
     }
 
-    public static func spring(at start: Rational, frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) -> Self {
-        Self(from: 0, at: start, tail: .spring(toward: 1, frequency: frequency, ratio: ratio, velocity: velocity))
+    public static func spring(at start: Rational, frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) throws(Spring<Scalar>.Error) -> Self {
+        try Self(from: 0, at: start, tail: .spring(toward: 1, frequency: frequency, ratio: ratio, velocity: velocity))
     }
 }
