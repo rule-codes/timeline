@@ -15,7 +15,7 @@
   },
   {
     "place": "Sources/Timeline/Timeline.Loop.swift floor precondition",
-    "digest": "05bc9b8f3d8c81b8-afc5f00193d1d75d",
+    "digest": "909fe0050e6a54a2-4ed96d80abb2e2b8",
     "claim": "safe",
     "reason": "The error is thrown only for a divisor of zero. The divisor is the numerator of span times a denominator: span is period or period + period, and the only initializer of Loop keeps a period only behind `guard period > .zero else { throw .period }`.",
     "writer": 9731
@@ -29,98 +29,98 @@
   },
   {
     "place": "Sources/Timeline/Timeline.Stack.swift sequence range",
-    "digest": "f65cc7afbb71a102-960c568da345b705",
+    "digest": "6fef69cab8bacef8-960c568da345b705",
     "claim": "safe",
     "reason": "`guard overlap >= .zero` and `guard parts.allSatisfy({ $0.duration > overlap })` stand above, so every duration is above zero and the sum is above time.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Stack.swift sequence range",
-    "digest": "987bf1004745c52c-c66e34d9a089261d",
+    "digest": "2864d56e20eb6a51-c66e34d9a089261d",
     "claim": "safe",
     "reason": "ends are two neighbours of cuts.instants, and the only initializer of Series that stores instants, init(ordered:), throws unless each is at most the next.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift start index",
-    "digest": "2bb6d598db1093ec-ef05d77f21c06555",
+    "digest": "2bb6d598db1093ec-f13118fe07172d06",
     "claim": "safe",
     "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift end index",
-    "digest": "2685ce52dfd200bb-ef05d77f21c06555",
+    "digest": "2685ce52dfd200bb-f13118fe07172d06",
     "claim": "safe",
     "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks. So the last index is at least 0.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift value index",
-    "digest": "b2da83699b8b4cb2-37be7b706dcc10b5",
+    "digest": "4805cbd174410fc8-37be7b706dcc10b5",
     "claim": "safe",
     "reason": "segment(at:) starts low at 0 and moves it only to a middle below high, which starts at the count; and no track is empty, since init(_:tail:) throws for an empty list, the other public initializers write one keyframe or call it, and init(arranged:tail:) gets the keyframes of a track. So low is an index.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift value index",
-    "digest": "199c36a155a7314a-37be7b706dcc10b5",
+    "digest": "8ff425aacc038883-37be7b706dcc10b5",
     "claim": "safe",
     "reason": "`guard high < keyframes.endIndex` stands before the use, here or in smooth(at:interpolating:), which alone calls curve(at:from:to:interpolating:); and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift smooth index",
-    "digest": "af02085d34da9ec8-8cfdb5ef880f1b4c",
+    "digest": "d9e805c06ba722c8-8cfdb5ef880f1b4c",
     "claim": "safe",
     "reason": "segment(at:) starts low at 0 and moves it only to a middle below high, which starts at the count; and no track is empty, since init(_:tail:) throws for an empty list, the other public initializers write one keyframe or call it, and init(arranged:tail:) gets the keyframes of a track. So low is an index.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift curve index",
-    "digest": "2faea68e564a1c2d-07af4e40b1d7e892",
+    "digest": "ab20ec06676dd90c-07af4e40b1d7e892",
     "claim": "safe",
     "reason": "`guard high < keyframes.endIndex` stands before the use, here or in smooth(at:interpolating:), which alone calls curve(at:from:to:interpolating:); and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift curve index",
-    "digest": "34cfc0be82598000-07af4e40b1d7e892",
+    "digest": "4f8ca710e7f3c711-07af4e40b1d7e892",
     "claim": "safe",
     "reason": "`high < keyframes.endIndex - 1` is tested first in the same expression, and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "5e947d63c0c9e8f0-6d57548eca69e6ab",
+    "digest": "5e947d63c0c9e8f0-27005077c986199c",
     "claim": "safe",
     "reason": "low and high stay from 0 to the count: low starts at startIndex and high at endIndex, and each moves only to a middle between them, so the difference fits.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "7bc883ff2529452a-6d57548eca69e6ab",
+    "digest": "7bc883ff2529452a-27005077c986199c",
     "claim": "safe",
     "reason": "The loop runs only while `high - low > 1`, so low plus half the distance to high stays below high, which is at most the count.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "7b694f2a4efbb6e8-6d57548eca69e6ab",
+    "digest": "7b694f2a4efbb6e8-27005077c986199c",
     "claim": "safe",
     "reason": "low and high stay from 0 to the count: low starts at startIndex and high at endIndex, and each moves only to a middle between them, so the difference fits.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift segment index",
-    "digest": "e9cb7dc946cfd565-6d57548eca69e6ab",
+    "digest": "e9cb7dc946cfd565-27005077c986199c",
     "claim": "safe",
     "reason": "The loop runs only while `high - low > 1`, so middle is above low, which is at least 0, and below high, which is at most the count.",
     "writer": 9731
   },
   {
     "place": "Sources/Timeline/Timeline.Track.swift ending index",
-    "digest": "601311c18b4913c7-6dd130f22f0b5e3a",
+    "digest": "e7a33553aa4939ba-6dd130f22f0b5e3a",
     "claim": "safe",
     "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks. So the last index is at least 0.",
     "writer": 9731
