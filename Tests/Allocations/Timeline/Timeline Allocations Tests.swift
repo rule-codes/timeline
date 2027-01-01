@@ -149,6 +149,16 @@
         }
 
         @Test
+        func `A track copies its keyframes only for a caller that asks for all of them`() {
+            let track = Self.timeline22
+            let keyframes = track.keyframes
+            let tail = Timeline.Track<Double, Double>.Tail(toward: 1) { $0 }
+            Self.record("Timeline.Track.keyframes", expected: 2) { Benchmark.consume(track.keyframes) }
+            Self.record("Timeline.Track.init(_:tail:)", expected: 1) { do { Benchmark.consume(try Timeline.Track<Double, Double>(keyframes)) } catch {} }
+            Self.record("Timeline.Track.init(from:at:tail:)", expected: 1) { Benchmark.consume(Timeline.Track<Double, Double>(from: 0, tail: tail)) }
+        }
+
+        @Test
         func `Timeline.Track.map(_:) allocates 2`() {
             Self.record("Timeline.Track.map(_:)", expected: 2) { do { Benchmark.consume(try Self.timeline16.map({ _ in Self.timeline2 })) } catch {} }
         }

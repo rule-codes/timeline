@@ -42,90 +42,6 @@
     "writer": 9731
   },
   {
-    "place": "Sources/Timeline/Timeline.Track.swift start index",
-    "digest": "2bb6d598db1093ec-f13118fe07172d06",
-    "claim": "safe",
-    "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift end index",
-    "digest": "2685ce52dfd200bb-f13118fe07172d06",
-    "claim": "safe",
-    "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks. So the last index is at least 0.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift value index",
-    "digest": "4805cbd174410fc8-37be7b706dcc10b5",
-    "claim": "safe",
-    "reason": "segment(at:) starts low at 0 and moves it only to a middle below high, which starts at the count; and no track is empty, since init(_:tail:) throws for an empty list, the other public initializers write one keyframe or call it, and init(arranged:tail:) gets the keyframes of a track. So low is an index.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift value index",
-    "digest": "8ff425aacc038883-37be7b706dcc10b5",
-    "claim": "safe",
-    "reason": "`guard high < keyframes.endIndex` stands before the use, here or in smooth(at:interpolating:), which alone calls curve(at:from:to:interpolating:); and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift smooth index",
-    "digest": "d9e805c06ba722c8-8cfdb5ef880f1b4c",
-    "claim": "safe",
-    "reason": "segment(at:) starts low at 0 and moves it only to a middle below high, which starts at the count; and no track is empty, since init(_:tail:) throws for an empty list, the other public initializers write one keyframe or call it, and init(arranged:tail:) gets the keyframes of a track. So low is an index.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift curve index",
-    "digest": "ab20ec06676dd90c-07af4e40b1d7e892",
-    "claim": "safe",
-    "reason": "`guard high < keyframes.endIndex` stands before the use, here or in smooth(at:interpolating:), which alone calls curve(at:from:to:interpolating:); and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift curve index",
-    "digest": "4f8ca710e7f3c711-07af4e40b1d7e892",
-    "claim": "safe",
-    "reason": "`high < keyframes.endIndex - 1` is tested first in the same expression, and high is never negative, since segment(at:) starts it at the count and moves it only to a middle above low.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "5e947d63c0c9e8f0-27005077c986199c",
-    "claim": "safe",
-    "reason": "low and high stay from 0 to the count: low starts at startIndex and high at endIndex, and each moves only to a middle between them, so the difference fits.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "7bc883ff2529452a-27005077c986199c",
-    "claim": "safe",
-    "reason": "The loop runs only while `high - low > 1`, so low plus half the distance to high stays below high, which is at most the count.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift segment arithmetic",
-    "digest": "7b694f2a4efbb6e8-27005077c986199c",
-    "claim": "safe",
-    "reason": "low and high stay from 0 to the count: low starts at startIndex and high at endIndex, and each moves only to a middle between them, so the difference fits.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift segment index",
-    "digest": "e9cb7dc946cfd565-27005077c986199c",
-    "claim": "safe",
-    "reason": "The loop runs only while `high - low > 1`, so middle is above low, which is at least 0, and below high, which is at most the count.",
-    "writer": 9731
-  },
-  {
-    "place": "Sources/Timeline/Timeline.Track.swift ending index",
-    "digest": "e7a33553aa4939ba-6dd130f22f0b5e3a",
-    "claim": "safe",
-    "reason": "No track is empty: init(_:tail:) throws for an empty list, init(constant:at:) and init(from:at:tail:) write one keyframe, and every caller of init(arranged:tail:) hands over as many keyframes as a track has, or those of two tracks. So the last index is at least 0.",
-    "writer": 9731
-  },
-  {
     "place": "Sources/Timeline/Timeline.Loop.swift Timeline.Loop.floor unrun",
     "digest": "39cc7c8b48fcf1ac",
     "claim": "unreachable",
@@ -138,5 +54,26 @@
     "claim": "unreachable",
     "reason": "This is the end of floor(_:over:) behind the do and the catch: the do returns, and the catch stops for a divisor of zero, which no Loop hands over, since its only initializer refuses every period that is not above zero.",
     "writer": 9731
+  },
+  {
+    "place": "Sources/Timeline/Timeline.Stack.swift stagger range",
+    "digest": "e889d759f36325c5-960c568da345b705",
+    "claim": "safe",
+    "reason": "`guard duration >= .zero` stands above, so time + duration is never below time.",
+    "writer": 12553
+  },
+  {
+    "place": "Sources/Timeline/Timeline.Track.swift parted index",
+    "digest": "c5b59b626407242d-4598800513da6a3f",
+    "claim": "safe",
+    "reason": "next is what index(partitioning:) gave for rest itself: a place from its start index up to and including its end index, and rest is a constant.",
+    "writer": 12553
+  },
+  {
+    "place": "Sources/Timeline/Timeline.Track.swift parted index",
+    "digest": "f4e50e6154d85729-4598800513da6a3f",
+    "claim": "safe",
+    "reason": "next is what index(partitioning:) gave for rest itself: a place from its start index up to and including its end index, and rest is a constant.",
+    "writer": 12553
   }
 ]
