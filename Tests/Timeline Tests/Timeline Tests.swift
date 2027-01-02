@@ -717,7 +717,7 @@ extension `Timeline Tests` {
             let series = try Timeline.Series(ordered: [1, 2, 2, 3, `Timeline Tests`.ratio(7, 2), 5])
             let instants = (-4...30).map { `Timeline Tests`.ratio($0, 4) }
             #expect(instants.allSatisfy { time in series.count(at: time) == Cardinal(UInt(series.instants.filter { $0 <= time }.count)) })
-            #expect(series.count(at: 0) == .zero && series.count(at: 2) == Cardinal(UInt(3)) && series.count(at: 99) == Cardinal(UInt(6)))
+            #expect(series.count(at: 0) == .zero && series.count(at: 2) == Cardinal(3) && series.count(at: 99) == Cardinal(6))
             #expect(try Timeline.Series(ordered: []).count(at: 1) == .zero)
         }
 
@@ -732,7 +732,7 @@ extension `Timeline Tests` {
             let weights = (1...11).map { `Timeline Tests`.ratio($0, 8) }
             let series = try Timeline.Series(12, from: 1, to: 4, weights: weights)
             #expect(try series.instants == Timeline.instants(12, from: 1, to: 4, weights: weights))
-            #expect(series.count(at: 4) == Cardinal(UInt(12)) && series.count(at: `Timeline Tests`.ratio(99, 100)) == .zero)
+            #expect(series.count(at: 4) == Cardinal(12) && series.count(at: `Timeline Tests`.ratio(99, 100)) == .zero)
         }
 
         @Test
@@ -767,14 +767,14 @@ extension `Timeline Tests` {
 
         @Test
         func `A loop counts its cycles beyond Int`() throws {
-            let loop = try Timeline.Loop(period: 1, count: Cardinal(UInt.max))
+            let loop = try Timeline.Loop(period: 1, count: Cardinal.max)
             let time = Rational(UInt(1) << 63) + `Timeline Tests`.ratio(1, 2)
             #expect(loop.time(at: time) == `Timeline Tests`.ratio(1, 2))
         }
 
         @Test
         func `A count beyond Int is refused as any count without its weights is`() {
-            #expect(throws: Timeline.Series.Error.weights) { try Timeline.instants(Cardinal(UInt.max), from: 0, to: 1, weights: [1]) }
+            #expect(throws: Timeline.Series.Error.weights) { try Timeline.instants(Cardinal.max, from: 0, to: 1, weights: [1]) }
         }
 
         @Test
